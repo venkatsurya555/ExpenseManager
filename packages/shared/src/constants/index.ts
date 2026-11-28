@@ -33,15 +33,15 @@ export const SUPPORTED_CURRENCIES = [
 export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number]['code'];
 
 export const DEFAULT_EXPENSE_CATEGORIES = [
-  { name: 'Food', slug: 'food', icon: 'utensils', color: '#2563EB' },
-  { name: 'Travel', slug: 'travel', icon: 'car', color: '#0EA5E9' },
-  { name: 'Shopping', slug: 'shopping', icon: 'shopping-bag', color: '#8B5CF6' },
-  { name: 'Education', slug: 'education', icon: 'graduation-cap', color: '#10B981' },
-  { name: 'Entertainment', slug: 'entertainment', icon: 'film', color: '#F59E0B' },
-  { name: 'Healthcare', slug: 'healthcare', icon: 'heart-pulse', color: '#EF4444' },
-  { name: 'Bills and Utilities', slug: 'bills-and-utilities', icon: 'receipt', color: '#6366F1' },
-  { name: 'Personal Care', slug: 'personal-care', icon: 'sparkles', color: '#EC4899' },
-  { name: 'Others', slug: 'others', icon: 'ellipsis', color: '#64748B' },
+  { name: 'Food', slug: 'food', icon: 'utensils', color: '#14452F' },
+  { name: 'Travel', slug: 'travel', icon: 'car', color: '#2E7D5B' },
+  { name: 'Shopping', slug: 'shopping', icon: 'shopping-bag', color: '#E94F37' },
+  { name: 'Education', slug: 'education', icon: 'graduation-cap', color: '#58A55C' },
+  { name: 'Entertainment', slug: 'entertainment', icon: 'film', color: '#F08C4B' },
+  { name: 'Healthcare', slug: 'healthcare', icon: 'heart-pulse', color: '#D94336' },
+  { name: 'Bills and Utilities', slug: 'bills-and-utilities', icon: 'receipt', color: '#0F1412' },
+  { name: 'Personal Care', slug: 'personal-care', icon: 'sparkles', color: '#7ED957' },
+  { name: 'Others', slug: 'others', icon: 'ellipsis', color: '#6E7C74' },
 ] as const;
 
 export const BUDGET_ALERT_LEVELS = {

@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Download, Printer, TrendingDown, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
@@ -15,6 +16,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { AnimatedNumber } from '../components/ds/AnimatedNumber';
+import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency } from '../utils/currency';
@@ -58,7 +61,6 @@ export function AnalyticsPage() {
   const monthDeltaPct =
     prevTotal > 0 ? ((currentTotal - prevTotal) / prevTotal) * 100 : 0;
 
-  // Trend series for daily / weekly / monthly
   const trendSeries = useMemo(() => {
     if (granularity === 'daily') {
       const map = new Map<string, number>();
@@ -94,7 +96,6 @@ export function AnalyticsPage() {
       }));
     }
 
-    // monthly (last 4 months)
     const months: Array<{ label: string; amount: number }> = [];
     for (let i = 3; i >= 0; i--) {
       const d = new Date(currentYear, currentMonth - i, 1);
@@ -114,7 +115,6 @@ export function AnalyticsPage() {
     return months;
   }, [granularity, currentMonthExpenses, expenses, currentMonth, currentYear]);
 
-  // Budget vs Actual across months
   const budgetVsActual = useMemo(() => {
     return [...budgets]
       .sort((a, b) => (a.year !== b.year ? a.year - b.year : a.month - b.month))
@@ -135,13 +135,12 @@ export function AnalyticsPage() {
       });
   }, [budgets, expenses]);
 
-  // Category distribution
   const categoryBreakdown = useMemo(() => {
     const map = new Map<string, { name: string; value: number; color: string }>();
     currentMonthExpenses.forEach((e) => {
       const cat = categories.find((c) => c.id === e.categoryId);
       const name = cat?.name ?? e.categoryName ?? 'Others';
-      const color = cat?.color ?? e.categoryColor ?? '#64748B';
+      const color = cat?.color ?? e.categoryColor ?? '#14452F';
       const cur = map.get(name);
       if (cur) cur.value += e.amount;
       else map.set(name, { name, value: e.amount, color });
@@ -154,180 +153,249 @@ export function AnalyticsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <PageTransition className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Analytics &amp; Reports
+          <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
+            Financial Intelligence
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold font-display text-[#0F1412] tracking-tight">
+            Insights &amp; Reports
           </h1>
-          <p className="text-sm text-slate-500">
-            Analyze spending patterns, budget vs. actual performance, and export
-            monthly reports.
+          <p className="text-sm text-[#627369]">
+            Compare monthly momentum, analyze categories, and export reports.
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-3 print:hidden">
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-[#DCE5DF] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F1412] hover:bg-[#F4F7F5] transition-colors"
           >
             <Printer className="h-4 w-4" />
             Print / Save PDF
           </button>
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             type="button"
             onClick={handleDownloadCsv}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0F1412] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] transition-colors shadow-xs"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 text-[#7ED957]" />
             Download Monthly CSV Report
-          </button>
+          </motion.button>
         </div>
       </div>
 
-      {/* Previous Month Comparison Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <p className="text-xs font-medium uppercase text-slate-500">
-            This Month Total
-          </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatCurrency(currentTotal, currency)}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <p className="text-xs font-medium uppercase text-slate-500">
-            Previous Month Total
-          </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatCurrency(prevTotal, currency)}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <p className="text-xs font-medium uppercase text-slate-500">
-            Month-over-Month Change
-          </p>
-          <div className="mt-2 flex items-center gap-2">
-            {monthDeltaPct > 0 ? (
-              <TrendingUp className="h-5 w-5 text-red-600" />
-            ) : (
-              <TrendingDown className="h-5 w-5 text-emerald-600" />
-            )}
-            <span
-              className={`text-2xl font-bold ${
-                monthDeltaPct > 0 ? 'text-red-600' : 'text-emerald-600'
-              }`}
-            >
-              {monthDeltaPct > 0 ? '+' : ''}
-              {monthDeltaPct.toFixed(1)}%
-            </span>
+      {/* Reference Image 1 Dark Forest Monthly Comparison Card + Trend Switcher */}
+      <EditorialCard
+        variant="forest"
+        className="p-6 sm:p-7 relative overflow-hidden"
+      >
+        <div className="emerald-stripes-overlay absolute inset-0 pointer-events-none" />
+        <div className="relative z-10 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#7ED957]">
+                Monthly Comparison
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-8">
+                <div>
+                  <span className="block text-xs text-white/70">This Month</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums">
+                    <AnimatedNumber
+                      value={currentTotal}
+                      formatter={(v) => formatCurrency(v, currency)}
+                    />
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs text-white/70">Last Month</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums text-white/85">
+                    <AnimatedNumber
+                      value={prevTotal}
+                      formatter={(v) => formatCurrency(v, currency)}
+                    />
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#7ED957] text-[#0F1412] px-3 py-1 text-xs font-extrabold">
+                  {monthDeltaPct > 0 ? (
+                    <TrendingUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <TrendingDown className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {monthDeltaPct > 0 ? '+' : ''}
+                    {monthDeltaPct.toFixed(1)}% vs last month
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-full bg-black/30 p-1 self-start">
+              {(['daily', 'weekly', 'monthly'] as TimeGranularity[]).map((tab) => {
+                const active = granularity === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setGranularity(tab)}
+                    className={`relative rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                      active ? 'text-[#0F1412]' : 'text-white/80 hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="analytics-granularity-pill"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-[#7ED957]"
+                      />
+                    )}
+                    <span className="relative z-10">{tab}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={trendSeries}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.12)"
+                />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 12, fill: 'rgba(255,255,255,0.75)' }}
+                  axisLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fill: 'rgba(255,255,255,0.75)' }}
+                  axisLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0F1412',
+                    borderColor: 'rgba(255,255,255,0.15)',
+                    borderRadius: '16px',
+                    color: '#FFFFFF',
+                  }}
+                  formatter={(value: number) => formatCurrency(value, currency)}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="amount"
+                  stroke="#FFFFFF"
+                  strokeWidth={2.75}
+                  dot={{ r: 4, fill: '#7ED957', strokeWidth: 0 }}
+                  activeDot={{ r: 6, fill: '#7ED957' }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
-      </div>
+      </EditorialCard>
 
-      {/* Granularity Toggle Trend Chart */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Spending Trend ({granularity})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Switch between daily, weekly, and monthly views
-            </p>
-          </div>
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
-            {(['daily', 'weekly', 'monthly'] as TimeGranularity[]).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setGranularity(tab)}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
-                  granularity === tab
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={trendSeries}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748B' }} />
-              <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
-              <Tooltip
-                formatter={(value: number) => formatCurrency(value, currency)}
-              />
-              <Line
-                type="monotone"
-                dataKey="amount"
-                stroke="#2563EB"
-                strokeWidth={2.5}
-                dot={{ r: 4, fill: '#2563EB' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Budget vs Actual & Category Breakdown */}
+      {/* Budget vs Actual & Category Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">
+        <EditorialCard className="lg:col-span-7 p-6">
+          <h2 className="text-base font-bold font-display text-[#0F1412]">
             Budget vs. Actual Spending
           </h2>
-          <p className="text-xs text-slate-500 mb-4">
+          <p className="text-xs text-[#627369] mb-4">
             Monthly target compared against actual expenses
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={budgetVsActual}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 12, fill: '#627369' }}
+                />
+                <YAxis tick={{ fontSize: 12, fill: '#627369' }} />
                 <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#DCE5DF',
+                    borderRadius: '16px',
+                  }}
                   formatter={(value: number) => formatCurrency(value, currency)}
                 />
-                <Legend />
-                <Bar dataKey="Budget" fill="#94A3B8" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Actual" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                <Legend
+                  formatter={(value) => (
+                    <span className="text-xs font-semibold text-[#0F1412]">
+                      {value}
+                    </span>
+                  )}
+                />
+                <Bar dataKey="Budget" fill="#9BC4AD" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="Actual" fill="#14452F" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </EditorialCard>
 
-        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">
-            Category Distribution
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">Current month</p>
-          <div className="h-64">
+        <EditorialCard className="lg:col-span-5 p-6">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-base font-bold font-display text-[#0F1412]">
+              Category Breakdown
+            </h2>
+            <span className="text-xs font-semibold text-[#627369]">
+              Total Categories {categoryBreakdown.length}
+            </span>
+          </div>
+          <p className="text-xs text-[#627369] mb-4">Current month share</p>
+          <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={categoryBreakdown}
                   dataKey="value"
                   nameKey="name"
-                  outerRadius={85}
-                  label={({ name }) => name}
+                  innerRadius={44}
+                  outerRadius={74}
+                  paddingAngle={2}
                 >
                   {categoryBreakdown.map((entry) => (
                     <Cell key={entry.name} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#DCE5DF',
+                    borderRadius: '16px',
+                  }}
                   formatter={(value: number) => formatCurrency(value, currency)}
                 />
               </PieChart>
             </ResponsiveContainer>
           </div>
-        </div>
+          <div className="mt-3 space-y-2">
+            {categoryBreakdown.map((cat) => (
+              <div
+                key={cat.name}
+                className="flex items-center justify-between text-xs"
+              >
+                <span className="flex items-center gap-2 text-[#0F1412] font-medium">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  {cat.name}
+                </span>
+                <span className="font-bold tabular-nums text-[#14452F]">
+                  {formatCurrency(cat.value, currency)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </EditorialCard>
       </div>
-    </div>
+    </PageTransition>
   );
 }

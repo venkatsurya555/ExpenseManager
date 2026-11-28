@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   BarChart3,
@@ -11,279 +12,325 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AnimatedNumber } from '../components/ds/AnimatedNumber';
+import { brandEase } from '../components/ds/MotionPrimitives';
+import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
 import { PublicLayout } from '../layouts/PublicLayout';
 
-const features = [
+const bentoFeatures = [
   {
     icon: PiggyBank,
-    title: 'Monthly & Category Budgets',
+    title: 'Split Dot-Matrix Budget Meter',
     description:
-      'Set an overall monthly spending cap and optional limits per category like Food, Travel, and Shopping.',
-  },
-  {
-    icon: Wallet,
-    title: 'Fast Daily Expense Logging',
-    description:
-      'Record expenses in seconds with amount, category, payment method, and optional notes.',
+      'See exact spent vs. remaining capacity at a glance with animated split bars and category caps.',
+    span: 'lg:col-span-2',
+    forest: true,
   },
   {
     icon: BellRing,
-    title: 'Smart Budget Alerts',
+    title: '80% & 100% Smart Alerts',
     description:
-      'Get timely notifications at 80% and 100% utilization so you never accidentally overspend.',
+      'Timely, deduplicated notifications warn you right before overspending happens.',
+    span: 'lg:col-span-1',
+    forest: false,
+  },
+  {
+    icon: Wallet,
+    title: 'Grouped Daily Timeline',
+    description:
+      'Transactions automatically group under Today, Yesterday, and date headers with payment chips.',
+    span: 'lg:col-span-1',
+    forest: false,
   },
   {
     icon: BarChart3,
-    title: 'Visual Spending Analytics',
+    title: 'Monthly Comparison & Insights',
     description:
-      'Explore daily, weekly, and monthly trends plus category breakdowns in clean charts.',
+      'Compare this month against last month across daily, weekly, and category velocity views.',
+    span: 'lg:col-span-2',
+    forest: false,
   },
   {
     icon: Download,
-    title: 'Exportable Monthly Reports',
+    title: 'CSV & Printable Reports',
     description:
-      'Compare month-over-month progress and download structured expense reports anytime.',
+      'Export clean monthly statements or print PDF-ready summaries anytime.',
+    span: 'lg:col-span-1',
+    forest: false,
   },
   {
     icon: Lock,
-    title: 'Private & Secure by Design',
+    title: 'Private by Architecture',
     description:
-      'Your personal financial records stay isolated to your account with strong authentication.',
+      'Firebase authentication and strict owner-only database rules protect every record.',
+    span: 'lg:col-span-2',
+    forest: false,
   },
 ];
 
 const steps = [
   {
     step: '01',
-    title: 'Set Your Monthly Budget',
+    title: 'Set Your Monthly Ceiling',
     description:
-      'Enter your pocket money or monthly spending limit and optionally allocate caps per category.',
+      'Enter your pocket money or monthly budget and allocate caps per category.',
   },
   {
     step: '02',
-    title: 'Track Daily Expenses',
+    title: 'Log Expenses in Seconds',
     description:
-      'Log every UPI, card, or cash purchase in seconds and filter your history whenever needed.',
+      'Record UPI, card, or cash purchases and filter your timeline effortlessly.',
   },
   {
     step: '03',
-    title: 'Review Trends & Save More',
+    title: 'Spot Patterns & Save More',
     description:
-      'Spot overspending early with 80% alerts, visual charts, and monthly comparisons.',
+      'Stay ahead of 80% alerts with animated comparisons and visual breakdowns.',
   },
 ];
 
 const benefits = [
   'Stop running out of pocket money or salary before month-end',
-  'See exactly where every rupee or dollar goes each week',
-  'Spot silent spending leaks across dining, travel, and shopping',
-  'Build consistent savings habits with clear utilization targets',
+  'Understand where every rupee or dollar goes each week',
+  'Spot silent spending leaks across dining, shopping, and travel',
+  'Build calm, measurable financial discipline month after month',
 ];
 
 export function LandingPage() {
   return (
     <PublicLayout>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-slate-900 text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+      {/* Mint-Sage Aura Hero */}
+      <section className="relative overflow-hidden mint-aura-bg border-b border-[#DCE5DF]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-500/15 border border-blue-400/30 px-3.5 py-1 text-xs font-semibold text-blue-300">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Personal Budget &amp; Expense Discipline
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: brandEase }}
+              className="lg:col-span-7"
+            >
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/80 border border-[#DCE5DF] px-4 py-1.5 text-xs font-semibold text-[#14452F] shadow-2xs">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#7ED957] fill-[#14452F]" />
+                Smart Personal Finance &amp; Budget Discipline
               </span>
-              <h1 className="mt-5 text-4xl sm:text-5xl font-bold tracking-tight leading-tight">
-                Know where your money goes before the month ends.
+
+              <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-extrabold font-display tracking-tight text-[#0F1412] leading-[1.08]">
+                Every rupee tracked,{' '}
+                <span className="text-[#14452F] underline decoration-[#7ED957] decoration-4 underline-offset-8">
+                  every budget clear.
+                </span>
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                ExpenseManager helps college students, employees, and working
-                professionals set realistic monthly budgets, log daily expenses in
-                seconds, and receive early warnings before overspending happens.
+
+              <p className="mt-6 text-base sm:text-lg text-[#4D5E54] max-w-xl leading-relaxed">
+                Designed for students, employees, and working professionals who
+                want calm visibility over daily expenses, real-time category
+                limits, and early warnings before overspending.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 transition-colors"
-                >
-                  Start Tracking Free
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-6 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition-colors"
-                >
-                  Sign In / Try Demo
-                </Link>
-              </div>
-            </div>
 
-            {/* Clean Financial Snapshot Preview Card */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl bg-white text-slate-900 p-6 shadow-2xl border border-slate-200">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                  <div>
-                    <p className="text-xs font-medium text-slate-500">
-                      Monthly Budget Snapshot
+              <div className="mt-9 flex flex-wrap items-center gap-4">
+                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#0F1412] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#14452F] transition-colors shadow-md"
+                  >
+                    Start Tracking Free
+                    <ArrowRight className="h-4 w-4 text-[#7ED957]" />
+                  </Link>
+                </motion.div>
+                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#DCE5DF] bg-white px-6 py-3.5 text-sm font-semibold text-[#0F1412] hover:bg-[#DCECE3]/50 transition-colors"
+                  >
+                    Sign In / Try Demo
+                  </Link>
+                </motion.div>
+              </div>
+            </motion.div>
+
+            {/* Reference-Inspired Animated Preview Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.12, ease: brandEase }}
+              className="lg:col-span-5"
+            >
+              <div className="rounded-[2rem] bg-white p-6 shadow-2xl border border-[#DCE5DF] space-y-5">
+                <div>
+                  <p className="text-xs font-semibold text-[#627369]">
+                    Monthly Overview
+                  </p>
+                  <p className="mt-0.5 text-3xl font-extrabold font-display text-[#0F1412] tabular-nums">
+                    <AnimatedNumber
+                      value={25000}
+                      formatter={(v) => `₹${Math.round(v).toLocaleString('en-IN')}.00`}
+                    />
+                  </p>
+                </div>
+
+                <SplitBudgetBar
+                  spentPercent={76}
+                  spentLabel="₹19,000.00"
+                  remainingLabel="₹6,000.00"
+                />
+
+                <div className="rounded-2xl emerald-stripes-bg text-white p-5 relative overflow-hidden">
+                  <div className="emerald-stripes-overlay absolute inset-0 pointer-events-none" />
+                  <div className="relative z-10">
+                    <p className="text-xs text-white/75">Remaining Capacity</p>
+                    <p className="mt-1 text-2xl font-extrabold font-display tabular-nums">
+                      ₹6,000.00
                     </p>
-                    <p className="text-lg font-bold text-slate-900">November 2026</p>
-                  </div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    On Track
-                  </span>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-4">
-                  <div className="rounded-xl bg-slate-50 p-3.5">
-                    <p className="text-xs text-slate-500">Monthly Limit</p>
-                    <p className="mt-1 text-lg font-bold text-slate-900">₹25,000</p>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 p-3.5">
-                    <p className="text-xs text-slate-500">Remaining</p>
-                    <p className="mt-1 text-lg font-bold text-emerald-600">₹8,450</p>
-                  </div>
-                </div>
-
-                <div className="mt-5">
-                  <div className="flex items-center justify-between text-xs font-medium mb-1.5">
-                    <span className="text-slate-600">Budget Utilization</span>
-                    <span className="text-slate-900">66.2%</span>
-                  </div>
-                  <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full w-[66%] rounded-full bg-blue-600" />
-                  </div>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-slate-100 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Food &amp; Groceries</span>
-                    <span className="font-semibold text-slate-900">₹5,100</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Bills &amp; Utilities</span>
-                    <span className="font-semibold text-slate-900">₹3,450</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Education &amp; Travel</span>
-                    <span className="font-semibold text-slate-900">₹4,450</span>
+                    <div className="mt-3 flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center rounded-full bg-[#7ED957] text-[#0F1412] px-2.5 py-0.5 font-bold">
+                        -8% vs last month
+                      </span>
+                      <span className="text-white/80">Mostly on Food</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
-      {/* Main Features */}
-      <section id="features" className="py-20 bg-slate-50">
+      {/* Bento Features */}
+      <section id="features" className="py-20 bg-[#F4F7F5]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
               Core Capabilities
             </p>
-            <h2 className="mt-2 text-3xl font-bold text-slate-900 tracking-tight">
-              Everything you need for daily financial clarity
+            <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold font-display text-[#0F1412] tracking-tight">
+              Built for calm daily clarity, not spreadsheet fatigue
             </h2>
-            <p className="mt-3 text-slate-600">
-              Built without clutter so you spend 30 seconds a day tracking and
-              make smarter choices all month.
-            </p>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map(({ icon: Icon, title, description }) => (
-              <div
-                key={title}
-                className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs"
-              >
-                <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">
-                  {title}
-                </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  {description}
-                </p>
-              </div>
-            ))}
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {bentoFeatures.map(
+              ({ icon: Icon, title, description, span, forest }, idx) => (
+                <motion.div
+                  key={title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                  whileHover={{ y: -4 }}
+                  className={`${span} rounded-3xl p-7 border transition-shadow ${
+                    forest
+                      ? 'emerald-stripes-bg text-white border-[#14452F] shadow-lg'
+                      : 'bg-white text-[#0F1412] border-[#E3EAE5] shadow-xs'
+                  }`}
+                >
+                  <div
+                    className={`h-11 w-11 rounded-2xl flex items-center justify-center ${
+                      forest
+                        ? 'bg-[#7ED957] text-[#0F1412]'
+                        : 'bg-[#DCECE3] text-[#14452F]'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold font-display">{title}</h3>
+                  <p
+                    className={`mt-2 text-sm leading-relaxed ${
+                      forest ? 'text-white/80' : 'text-[#627369]'
+                    }`}
+                  >
+                    {description}
+                  </p>
+                </motion.div>
+              )
+            )}
           </div>
         </div>
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" className="py-20 bg-white border-y border-slate-200">
+      <section
+        id="how-it-works"
+        className="py-20 bg-white border-y border-[#E3EAE5]"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
               How It Works
             </p>
-            <h2 className="mt-2 text-3xl font-bold text-slate-900 tracking-tight">
-              Three simple steps to stay within budget
+            <h2 className="mt-2 text-3xl font-extrabold font-display text-[#0F1412]">
+              Three mindful habits to stay under budget
             </h2>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
-            {steps.map((item) => (
-              <div
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {steps.map((item, idx) => (
+              <motion.div
                 key={item.step}
-                className="rounded-2xl bg-slate-50 border border-slate-200 p-6"
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.4, delay: idx * 0.08 }}
+                className="rounded-3xl bg-[#F4F7F5] border border-[#DCE5DF] p-7"
               >
-                <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">
+                <span className="inline-block text-xs font-bold text-[#0F1412] bg-[#7ED957] px-3 py-1 rounded-full">
                   STEP {item.step}
                 </span>
-                <h3 className="mt-4 text-lg font-semibold text-slate-900">
+                <h3 className="mt-5 text-lg font-bold font-display text-[#0F1412]">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-2 text-sm text-[#627369] leading-relaxed">
                   {item.description}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Benefits + CTA */}
-      <section id="benefits" className="py-20 bg-slate-50">
+      {/* Benefits CTA */}
+      <section id="benefits" className="py-20 bg-[#F4F7F5]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-slate-900 text-white p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="rounded-[2.25rem] bg-[#0F1412] text-white p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center shadow-xl">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
-                <TrendingDown className="h-4 w-4" />
+              <div className="inline-flex items-center gap-2 text-[#0F1412] bg-[#7ED957] px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                <TrendingDown className="h-3.5 w-3.5" />
                 Why ExpenseManager
               </div>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight">
-                Avoid month-end surprises and build real financial discipline
+              <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold font-display tracking-tight">
+                Replace month-end anxiety with effortless visibility
               </h2>
-              <ul className="mt-6 space-y-3">
+              <ul className="mt-6 space-y-3.5">
                 {benefits.map((benefit) => (
-                  <li key={benefit} className="flex items-start gap-3 text-sm text-slate-300">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+                  <li
+                    key={benefit}
+                    className="flex items-start gap-3 text-sm text-white/80"
+                  >
+                    <CheckCircle2 className="h-5 w-5 text-[#7ED957] shrink-0" />
                     <span>{benefit}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="lg:col-span-5 lg:text-right">
-              <div className="rounded-2xl bg-slate-800 border border-slate-700 p-6 text-left">
-                <h3 className="text-lg font-semibold text-white">
-                  Ready to take control?
+            <div className="lg:col-span-5">
+              <div className="rounded-3xl bg-white text-[#0F1412] p-7 border border-[#E3EAE5]">
+                <h3 className="text-xl font-bold font-display">
+                  Ready to start your monthly ledger?
                 </h3>
-                <p className="mt-2 text-sm text-slate-300">
-                  Create your free account in under a minute or explore the live
-                  interactive prototype right away.
+                <p className="mt-2 text-sm text-[#627369]">
+                  Create a free account in under a minute or explore the live
+                  interactive demo right away.
                 </p>
-                <div className="mt-6 flex flex-col sm:flex-row lg:flex-col gap-3">
+                <div className="mt-6 flex flex-col gap-3">
                   <Link
                     to="/register"
-                    className="rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-500 transition-colors"
+                    className="rounded-full bg-[#0F1412] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-[#14452F] transition-colors"
                   >
                     Create Free Account
                   </Link>
                   <Link
                     to="/login"
-                    className="rounded-xl border border-slate-600 px-5 py-3 text-center text-sm font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
+                    className="rounded-full border border-[#DCE5DF] px-5 py-3 text-center text-sm font-semibold text-[#0F1412] hover:bg-[#F4F7F5] transition-colors"
                   >
                     Log In to Dashboard
                   </Link>

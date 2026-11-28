@@ -1,3 +1,4 @@
+import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminProtectedRoute } from './components/AdminProtectedRoute';
 import { AdminAuthProvider } from './context/AdminAuthContext';
@@ -15,30 +16,38 @@ import { UsersManagementPage } from './pages/UsersManagementPage';
 
 export function App() {
   return (
-    <AdminAuthProvider>
-      <AdminPlatformProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<AdminLoginPage />} />
+    <MotionConfig reducedMotion="user">
+      <AdminAuthProvider>
+        <AdminPlatformProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<AdminLoginPage />} />
 
-            <Route element={<AdminProtectedRoute />}>
-              <Route element={<AdminLayout />}>
-                <Route path="/overview" element={<AdminOverviewPage />} />
-                <Route path="/users" element={<UsersManagementPage />} />
-                <Route path="/analytics" element={<PlatformAnalyticsPage />} />
-                <Route path="/categories" element={<CategoriesManagementPage />} />
-                <Route path="/announcements" element={<AnnouncementsPage />} />
-                <Route path="/feedback" element={<FeedbackSupportPage />} />
-                <Route path="/activity-logs" element={<ActivityLogsPage />} />
-                <Route path="/settings" element={<AdminSettingsPage />} />
+              <Route element={<AdminProtectedRoute />}>
+                <Route element={<AdminLayout />}>
+                  <Route path="/overview" element={<AdminOverviewPage />} />
+                  <Route path="/users" element={<UsersManagementPage />} />
+                  <Route path="/analytics" element={<PlatformAnalyticsPage />} />
+                  <Route
+                    path="/categories"
+                    element={<CategoriesManagementPage />}
+                  />
+                  <Route
+                    path="/announcements"
+                    element={<AnnouncementsPage />}
+                  />
+                  <Route path="/feedback" element={<FeedbackSupportPage />} />
+                  <Route path="/activity-logs" element={<ActivityLogsPage />} />
+                  <Route path="/settings" element={<AdminSettingsPage />} />
+                </Route>
               </Route>
-            </Route>
 
-            <Route path="*" element={<Navigate to="/overview" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AdminPlatformProvider>
-    </AdminAuthProvider>
+              <Route path="*" element={<Navigate to="/overview" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AdminPlatformProvider>
+      </AdminAuthProvider>
+    </MotionConfig>
   );
 }
 

@@ -1,8 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy-900: #0f172a;
-  --color-navy-800: #1e293b;
-  --color-brand-600: #2563eb;
-  --color-brand-50: #eff6ff;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+
+  --color-obsidian: #0F1412;
+  --color-forest-950: #0A2519;
+  --color-forest-900: #14452F;
+  --color-forest-700: #246A45;
+  --color-mint-500: #7ED957;
+  --color-mint-100: #DCECE3;
+  --color-mint-50: #F4F7F5;
+  --color-coral-500: #E94F37;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft mint-mist atmospheric top gradient inspired by reference */
+.mint-aura-bg {
+  background: linear-gradient(180deg, #D4E6DC 0%, #EDF4F0 240px, #F4F7F5 520px);
+}
+
+/* Dotted matrix pattern for remaining balance bar */
+.dot-matrix-bg {
+  background-image: radial-gradient(#0F1412 1.35px, transparent 1.35px);
+  background-size: 7px 7px;
+}
+
+/* Vertical translucent stripe pattern for dark emerald trend charts */
+.emerald-stripes-bg {
+  background: linear-gradient(135deg, #103A27 0%, #1F5B3D 55%, #2D7A52 100%);
+  position: relative;
+}
+
+.emerald-stripes-overlay {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 0px,
+    rgba(255, 255, 255, 0.06) 1px,
+    transparent 1px,
+    transparent 14px
+  );
 }

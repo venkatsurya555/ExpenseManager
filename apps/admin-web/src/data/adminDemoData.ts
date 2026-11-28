@@ -278,12 +278,12 @@ export const PLATFORM_MONTHLY_VOLUME: Record<
 };
 
 export const PLATFORM_CATEGORY_SHARE = [
-  { name: 'Food', percentage: 31, color: '#2563EB' },
-  { name: 'Bills and Utilities', percentage: 21, color: '#6366F1' },
-  { name: 'Shopping', percentage: 16, color: '#8B5CF6' },
-  { name: 'Travel', percentage: 12, color: '#0EA5E9' },
-  { name: 'Education', percentage: 9, color: '#10B981' },
-  { name: 'Entertainment', percentage: 6, color: '#F59E0B' },
-  { name: 'Healthcare', percentage: 3, color: '#EF4444' },
-  { name: 'Others', percentage: 2, color: '#64748B' },
+  { name: 'Food', percentage: 31, color: '#14452F' },
+  { name: 'Bills and Utilities', percentage: 21, color: '#6B7F6E' },
+  { name: 'Shopping', percentage: 16, color: '#E94F37' },
+  { name: 'Travel', percentage: 12, color: '#2E7D5B' },
+  { name: 'Education', percentage: 9, color: '#58A55C' },
+  { name: 'Entertainment', percentage: 6, color: '#F08C4B' },
+  { name: 'Healthcare', percentage: 3, color: '#D94336' },
+  { name: 'Others', percentage: 2, color: '#7ED957' },
 ];

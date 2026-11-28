@@ -4,10 +4,12 @@ import {
   type ProfileUpdateInput,
 } from '@expensemanager/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { motion } from 'framer-motion';
 import { CheckCircle2, KeyRound, LogOut, User } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
+import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives';
 import { useAuth } from '../context/AuthContext';
 
 export function ProfilePage() {
@@ -47,120 +49,132 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <PageTransition className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
+          Account Preferences
+        </p>
+        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold font-display text-[#0F1412] tracking-tight">
           Profile &amp; Settings
         </h1>
-        <p className="text-sm text-slate-500">
-          Manage your personal details, currency preference, reminders, and
-          account security.
+        <p className="text-sm text-[#627369]">
+          Manage your personal details, currency preference, monthly reminders,
+          and account security.
         </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-5"
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-slate-900 text-white flex items-center justify-center">
-              <User className="h-5 w-5" />
+      <EditorialCard className="p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <div className="flex items-center justify-between border-b border-[#EDF2EE] pb-4">
+            <div className="flex items-center gap-3.5">
+              <div className="h-12 w-12 rounded-full bg-[#0F1412] text-[#7ED957] flex items-center justify-center">
+                <User className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-base font-bold font-display text-[#0F1412]">
+                  {user?.name}
+                </p>
+                <p className="text-xs text-[#627369]">{user?.email}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">{user?.name}</p>
-              <p className="text-xs text-slate-500">{user?.email}</p>
-            </div>
-          </div>
-          {saved && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-              <CheckCircle2 className="h-4 w-4" />
-              Saved
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Full Name
-            </label>
-            <input
-              type="text"
-              {...register('name')}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-            />
-            {errors.name && (
-              <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+            {saved && (
+              <motion.span
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#14452F] bg-[#DCECE3] px-3 py-1 rounded-full"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Saved
+              </motion.span>
             )}
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={user?.email ?? ''}
-              disabled
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
+                Full Name
+              </label>
+              <input
+                type="text"
+                {...register('name')}
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none"
+              />
+              {errors.name && (
+                <p className="mt-1 text-xs text-[#E94F37]">
+                  {errors.name.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={user?.email ?? ''}
+                disabled
+                className="w-full rounded-2xl border border-[#E6ECE8] bg-[#EDF2EE] px-3.5 py-2.5 text-sm text-[#627369]"
+              />
+            </div>
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Preferred Currency
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
+              Preferred Currency
+            </label>
+            <select
+              {...register('preferredCurrency')}
+              className="w-full sm:w-72 rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:outline-none"
+            >
+              {SUPPORTED_CURRENCIES.map((curr) => (
+                <option key={curr.code} value={curr.code}>
+                  {curr.symbol} {curr.code} — {curr.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <label className="flex items-center gap-3 text-sm text-[#0F1412] cursor-pointer">
+            <input
+              type="checkbox"
+              {...register('monthlyReminderEnabled')}
+              className="h-4 w-4 rounded border-[#DCE5DF] accent-[#14452F]"
+            />
+            <span>Receive monthly budget reminder notifications</span>
           </label>
-          <select
-            {...register('preferredCurrency')}
-            className="w-full sm:w-72 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
-          >
-            {SUPPORTED_CURRENCIES.map((curr) => (
-              <option key={curr.code} value={curr.code}>
-                {curr.symbol} {curr.code} — {curr.name}
-              </option>
-            ))}
-          </select>
-        </div>
 
-        <label className="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            {...register('monthlyReminderEnabled')}
-            className="h-4 w-4 rounded border-slate-300 text-blue-600"
-          />
-          <span>Receive monthly budget reminder notifications</span>
-        </label>
+          <div className="flex justify-end">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              type="submit"
+              className="rounded-full bg-[#0F1412] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] transition-colors"
+            >
+              Save Profile Changes
+            </motion.button>
+          </div>
+        </form>
+      </EditorialCard>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            Save Profile Changes
-          </button>
-        </div>
-      </form>
-
-      {/* Password & Session Management */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">
+      {/* Security & Session */}
+      <EditorialCard className="p-6 space-y-4">
+        <h2 className="text-base font-bold font-display text-[#0F1412]">
           Security &amp; Session
         </h2>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EDF2EE] pb-4">
           <div>
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-semibold text-[#0F1412]">
               Password Management
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#627369]">
               Send a secure password reset link via Firebase Authentication.
             </p>
           </div>
           <button
             type="button"
             onClick={handlePasswordReset}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-full border border-[#DCE5DF] bg-[#F4F7F5] px-4 py-2 text-xs font-semibold text-[#0F1412] hover:bg-[#DCECE3]"
           >
             <KeyRound className="h-4 w-4" />
             {passwordEmailSent ? 'Reset Email Triggered' : 'Send Password Reset'}
@@ -169,21 +183,21 @@ export function ProfilePage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-slate-900">Sign Out</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-semibold text-[#0F1412]">Sign Out</p>
+            <p className="text-xs text-[#627369]">
               End your current browser session.
             </p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+            className="inline-flex items-center gap-2 rounded-full bg-[#FDF3F1] border border-[#E94F37]/30 px-4 py-2 text-xs font-bold text-[#E94F37] hover:bg-[#FCE9E5]"
           >
             <LogOut className="h-4 w-4" />
             Logout
           </button>
         </div>
-      </div>
-    </div>
+      </EditorialCard>
+    </PageTransition>
   );
 }

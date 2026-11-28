@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
+import { brandEase } from '../../components/ds/MotionPrimitives';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 
@@ -39,35 +41,42 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6">
+    <div className="min-h-screen mint-aura-bg flex flex-col justify-center py-12 px-4 sm:px-6">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <BrandLogo />
-        <h1 className="mt-6 text-2xl font-bold text-slate-900">
+        <h1 className="mt-6 text-2xl font-extrabold font-display text-[#0F1412]">
           Reset your password
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-[#627369]">
           Enter your registered email and we will send a password reset link.
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: brandEase }}
+        className="mt-8 sm:mx-auto sm:w-full sm:max-w-md"
+      >
+        <div className="rounded-3xl bg-white border border-[#DCE5DF] p-6 sm:p-8 shadow-sm">
           {submittedEmail ? (
             <div className="text-center space-y-4">
-              <div className="mx-auto h-12 w-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="mx-auto h-12 w-12 rounded-2xl bg-[#DCECE3] text-[#14452F] flex items-center justify-center">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-bold font-display text-[#0F1412]">
                 Reset email sent
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#627369]">
                 Check your inbox at{' '}
-                <span className="font-medium text-slate-900">{submittedEmail}</span>{' '}
+                <span className="font-semibold text-[#0F1412]">
+                  {submittedEmail}
+                </span>{' '}
                 to complete your password reset.
               </p>
               <Link
                 to="/login"
-                className="inline-block w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-blue-600"
+                className="inline-block w-full rounded-full bg-[#0F1412] py-3 text-sm font-semibold text-white hover:bg-[#14452F]"
               >
                 Back to Sign In
               </Link>
@@ -75,45 +84,50 @@ export function ForgotPasswordPage() {
           ) : (
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               {errorMsg && (
-                <div className="rounded-xl bg-red-50 border border-red-200 p-3 flex items-start gap-2 text-xs text-red-700">
+                <div className="rounded-2xl bg-[#FDF3F1] border border-[#E94F37]/40 p-3 flex items-start gap-2 text-xs text-[#C93B25]">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
                   Email address
                 </label>
                 <input
                   type="email"
                   placeholder="you@example.com"
                   {...register('email')}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
                 />
                 {errors.email && (
-                  <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+                  <p className="mt-1 text-xs text-[#E94F37]">
+                    {errors.email.message}
+                  </p>
                 )}
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                className="w-full rounded-full bg-[#0F1412] py-3 text-sm font-semibold text-white hover:bg-[#14452F] disabled:opacity-60"
               >
                 {isSubmitting ? 'Sending...' : 'Send Reset Link'}
               </button>
 
-              <p className="text-center text-xs text-slate-500 pt-2">
+              <p className="text-center text-xs text-[#627369] pt-2">
                 Remembered your password?{' '}
-                <Link to="/login" className="font-semibold text-blue-600 hover:underline">
+                <Link
+                  to="/login"
+                  className="font-semibold text-[#14452F] hover:underline"
+                >
                   Sign in
                 </Link>
               </p>
             </form>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

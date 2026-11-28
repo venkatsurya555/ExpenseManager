@@ -1,13 +1,13 @@
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
-  CreditCard,
+  Bell,
   PiggyBank,
-  TrendingUp,
-  Wallet,
+  Plus,
 } from 'lucide-react';
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -22,13 +22,26 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { StatCard } from '../components/ui/StatCard';
+import { AnimatedNumber } from '../components/ds/AnimatedNumber';
+import { CategoryIconBadge } from '../components/ds/CategoryIcon';
+import {
+  EditorialCard,
+  PageTransition,
+  StaggerContainer,
+  StaggerItem,
+  brandEase,
+} from '../components/ds/MotionPrimitives';
+import { OrganicEmptyState } from '../components/ds/OrganicEmptyState';
+import { SpendingProgressRing } from '../components/ds/SpendingProgressRing';
+import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
+import { ExpenseFormModal } from '../components/ui/ExpenseFormModal';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency } from '../utils/currency';
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const {
     expenses,
     categories,
@@ -37,7 +50,10 @@ export function DashboardPage() {
     remainingBalance,
     utilizationPercent,
     notifications,
+    unreadNotificationsCount,
   } = useFinance();
+
+  const [addModalOpen, setAddModalOpen] = useState(false);
 
   const currency = user?.preferredCurrency ?? 'INR';
   const now = new Date();
@@ -59,7 +75,6 @@ export function DashboardPage() {
     [expenses, currentMonth, currentYear]
   );
 
-  // Daily Spending Chart data
   const dailyData = useMemo(() => {
     const map = new Map<string, number>();
     for (const exp of currentMonthExpenses) {
@@ -74,24 +89,26 @@ export function DashboardPage() {
       .reverse();
   }, [currentMonthExpenses]);
 
-  // Category-wise Expense Chart data
   const categoryData = useMemo(() => {
-    const map = new Map<string, { name: string; value: number; color: string }>();
+    const map = new Map<
+      string,
+      { name: string; value: number; color: string; icon: string }
+    >();
     for (const exp of currentMonthExpenses) {
       const cat = categories.find((c) => c.id === exp.categoryId);
       const name = cat?.name ?? exp.categoryName ?? 'Others';
-      const color = cat?.color ?? exp.categoryColor ?? '#64748B';
+      const color = cat?.color ?? exp.categoryColor ?? '#14452F';
+      const icon = cat?.icon ?? 'tag';
       const existing = map.get(name);
       if (existing) {
         existing.value += exp.amount;
       } else {
-        map.set(name, { name, value: exp.amount, color });
+        map.set(name, { name, value: exp.amount, color, icon });
       }
     }
     return Array.from(map.values()).sort((a, b) => b.value - a.value);
   }, [currentMonthExpenses, categories]);
 
-  // Monthly Spending Trends (last 4 months)
   const monthlyTrendData = useMemo(() => {
     const result: Array<{ month: string; spent: number }> = [];
     for (let i = 3; i >= 0; i--) {
@@ -119,60 +136,57 @@ export function DashboardPage() {
       n.type === 'BUDGET_EXCEEDED'
   );
 
-  const utilizationTone =
-    utilizationPercent >= 100
-      ? 'danger'
-      : utilizationPercent >= 80
-        ? 'warning'
-        : 'positive';
-
-  const progressColor =
-    utilizationPercent >= 100
-      ? 'bg-red-600'
-      : utilizationPercent >= 80
-        ? 'bg-amber-500'
-        : 'bg-emerald-600';
+  const topCategory = categoryData[0];
+  const dailyPace =
+    currentMonthExpenses.length > 0
+      ? currentMonthSpent / Math.max(now.getDate(), 1)
+      : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <PageTransition className="space-y-6">
+      {/* Monthly Overview Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Financial Dashboard
-          </h1>
-          <p className="text-sm text-slate-500">
-            Overview for{' '}
+          <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
+            Monthly Overview •{' '}
             {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
           </p>
+          <div className="mt-1 text-3xl sm:text-4xl font-extrabold font-display text-[#0F1412] tracking-tight tabular-nums">
+            <AnimatedNumber
+              value={currentBudget?.totalLimit ?? 0}
+              formatter={(v) => formatCurrency(v, currency)}
+            />
+          </div>
         </div>
         <Link
           to="/budgets"
-          className="text-sm font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+          className="text-sm font-semibold text-[#14452F] hover:underline inline-flex items-center gap-1.5"
         >
           Manage Monthly Budget <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
-      {/* Budget Warning Notification Banner */}
+      {/* Warning Alert Banner */}
       {budgetWarnings.length > 0 && utilizationPercent >= 80 && (
-        <div
-          className={`rounded-2xl border p-4 flex items-start justify-between gap-4 ${
-            utilizationPercent >= 100
-              ? 'bg-red-50 border-red-200 text-red-900'
-              : 'bg-amber-50 border-amber-200 text-amber-900'
-          }`}
+        <motion.div
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.35, ease: brandEase }}
+          className="rounded-3xl border border-[#E94F37]/35 bg-white p-4 flex items-center justify-between gap-4 shadow-xs"
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+            <div className="h-9 w-9 rounded-full bg-[#E94F37] text-white flex items-center justify-center shrink-0">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
             <div>
-              <p className="text-sm font-semibold">
+              <p className="text-sm font-bold font-display text-[#0F1412]">
                 {utilizationPercent > 100
                   ? 'Monthly budget exceeded'
                   : utilizationPercent >= 100
                     ? '100% of monthly budget reached'
                     : 'Approaching monthly budget limit'}
               </p>
-              <p className="text-xs mt-0.5 opacity-90">
+              <p className="text-xs text-[#627369] mt-0.5">
                 You have used {utilizationPercent}% of your{' '}
                 {formatCurrency(currentBudget?.totalLimit ?? 0, currency)} monthly
                 budget.
@@ -181,236 +195,366 @@ export function DashboardPage() {
           </div>
           <Link
             to="/notifications"
-            className="text-xs font-semibold underline shrink-0"
+            className="text-xs font-bold text-[#E94F37] hover:underline shrink-0"
           >
             View Alerts
           </Link>
-        </div>
+        </motion.div>
       )}
 
-      {/* Top 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          title="Total Monthly Budget"
-          value={formatCurrency(currentBudget?.totalLimit ?? 0, currency)}
-          subtitle={currentBudget ? 'Active monthly cap' : 'No budget set yet'}
-          icon={PiggyBank}
-          tone="brand"
-        />
-        <StatCard
-          title="Total Amount Spent"
-          value={formatCurrency(currentMonthSpent, currency)}
-          subtitle={`${currentMonthExpenses.length} transactions this month`}
-          icon={CreditCard}
-          tone="neutral"
-        />
-        <StatCard
-          title="Remaining Balance"
-          value={formatCurrency(remainingBalance, currency)}
-          subtitle={remainingBalance < 0 ? 'Over budget' : 'Available to spend'}
-          icon={Wallet}
-          tone={remainingBalance < 0 ? 'danger' : 'positive'}
-        />
-        <StatCard
-          title="Budget Utilization"
-          value={`${utilizationPercent}%`}
-          subtitle={
-            utilizationPercent >= 100
-              ? 'Limit exceeded'
-              : utilizationPercent >= 80
-                ? 'Warning zone (>=80%)'
-                : 'Healthy pace'
-          }
-          icon={TrendingUp}
-          tone={utilizationTone}
-        />
-      </div>
-
-      {/* Budget Progress Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
-        <div className="flex items-center justify-between text-sm font-medium mb-2">
-          <span className="text-slate-700">Monthly Utilization Progress</span>
-          <span className="text-slate-900 font-semibold">
-            {formatCurrency(currentMonthSpent, currency)} /{' '}
-            {formatCurrency(currentBudget?.totalLimit ?? 0, currency)}
-          </span>
-        </div>
-        <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-300 ${progressColor}`}
-            style={{ width: `${Math.min(utilizationPercent, 100)}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Charts Row: Daily Spending & Category Breakdown */}
+      {/* Reference Image 1 Hero Composition: Split Dot-Matrix Meter + Dark Forest Spend Card + Quick Action Trio */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">
-            Daily Spending Chart
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">
-            Daily expense outflow during this month
-          </p>
-          <div className="h-64">
-            {dailyData.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-sm text-slate-400">
-                No expenses recorded this month yet.
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dailyData}>
-                  <defs>
-                    <linearGradient id="dailySpendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
-                  <Tooltip
-                    formatter={(value: number) => formatCurrency(value, currency)}
+        <div className="lg:col-span-7 space-y-5">
+          {/* Split Percentage Dot-Matrix Budget Bar Card */}
+          <EditorialCard className="p-6">
+            <SplitBudgetBar
+              spentPercent={utilizationPercent}
+              spentLabel={formatCurrency(currentMonthSpent, currency)}
+              remainingLabel={formatCurrency(remainingBalance, currency)}
+            />
+          </EditorialCard>
+
+          {/* Dark Forest Emerald Hero Card (Today's Pace / Remaining Balance) */}
+          <EditorialCard
+            variant="forest"
+            className="p-6 sm:p-7 relative overflow-hidden"
+          >
+            <div className="emerald-stripes-overlay absolute inset-0 pointer-events-none" />
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium text-white/75">
+                  Remaining Balance
+                </p>
+                <div className="mt-1 text-3xl sm:text-4xl font-extrabold font-display tracking-tight tabular-nums">
+                  <AnimatedNumber
+                    value={remainingBalance}
+                    formatter={(v) => formatCurrency(v, currency)}
                   />
-                  <Area
-                    type="monotone"
-                    dataKey="amount"
-                    stroke="#2563EB"
-                    strokeWidth={2}
-                    fill="url(#dailySpendGrad)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">
-            Category-wise Expenses
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">
-            Share of this month&apos;s spending by category
-          </p>
-          {categoryData.length === 0 ? (
-            <div className="h-64 flex items-center justify-center text-sm text-slate-400">
-              Add an expense to view category breakdown.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="h-48">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={45}
-                      outerRadius={75}
-                      paddingAngle={2}
-                    >
-                      {categoryData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value: number) => formatCurrency(value, currency)}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
-                {categoryData.map((cat) => (
-                  <div
-                    key={cat.name}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <span className="flex items-center gap-2 text-slate-700">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: cat.color }}
-                      />
-                      {cat.name}
-                    </span>
-                    <span className="font-semibold text-slate-900">
-                      {formatCurrency(cat.value, currency)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Row: Monthly Spending Trends & Recent Transactions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">
-            Monthly Spending Trends
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">Last 4 months comparison</p>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyTrendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
-                <Tooltip
-                  formatter={(value: number) => formatCurrency(value, currency)}
-                />
-                <Bar dataKey="spent" fill="#0F172A" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Recent Transactions
-              </h2>
-              <p className="text-xs text-slate-500">Latest expenses logged</p>
-            </div>
-            <Link
-              to="/expenses"
-              className="text-xs font-semibold text-blue-600 hover:underline"
-            >
-              View All
-            </Link>
-          </div>
-
-          {currentMonthExpenses.length === 0 ? (
-            <p className="py-12 text-center text-sm text-slate-400">
-              No transactions logged yet.
-            </p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {currentMonthExpenses.slice(0, 5).map((exp) => (
-                <div
-                  key={exp.id}
-                  className="py-3 flex items-center justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">
-                      {exp.description}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {exp.categoryName} •{' '}
-                      {new Date(exp.transactionDate).toLocaleDateString()} •{' '}
-                      {exp.paymentMethod}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold text-slate-900 shrink-0">
-                    {formatCurrency(exp.amount, currency)}
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
+                  <span className="inline-flex items-center rounded-full bg-[#7ED957] text-[#0F1412] px-3 py-1 font-extrabold">
+                    {formatCurrency(dailyPace, currency)}/day pace
+                  </span>
+                  <span className="text-white/80">
+                    {topCategory
+                      ? `Mostly on ${topCategory.name}`
+                      : 'No expenses logged yet'}
                   </span>
                 </div>
-              ))}
+              </div>
+
+              <div className="rounded-2xl bg-black/25 border border-white/15 px-4 py-3 text-right shrink-0">
+                <p className="text-[11px] uppercase tracking-wider text-white/65">
+                  Transactions
+                </p>
+                <p className="text-2xl font-extrabold font-display text-[#7ED957] tabular-nums">
+                  {currentMonthExpenses.length}
+                </p>
+              </div>
             </div>
-          )}
+          </EditorialCard>
+
+          {/* Quick Action Trio (Add / Budgets / Alerts) */}
+          <div className="grid grid-cols-3 gap-3">
+            <motion.button
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              onClick={() => setAddModalOpen(true)}
+              className="rounded-2xl bg-white border border-[#DCE5DF] p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:border-[#14452F] transition-colors"
+            >
+              <div className="h-9 w-9 rounded-full bg-[#0F1412] text-[#7ED957] flex items-center justify-center">
+                <Plus className="h-4 w-4" />
+              </div>
+              <span className="text-xs font-bold text-[#0F1412]">Add</span>
+            </motion.button>
+
+            <motion.button
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              onClick={() => navigate('/budgets')}
+              className="rounded-2xl bg-white border border-[#DCE5DF] p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:border-[#14452F] transition-colors"
+            >
+              <div className="h-9 w-9 rounded-full bg-[#DCECE3] text-[#14452F] flex items-center justify-center">
+                <PiggyBank className="h-4 w-4" />
+              </div>
+              <span className="text-xs font-bold text-[#0F1412]">Budgets</span>
+            </motion.button>
+
+            <motion.button
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              onClick={() => navigate('/notifications')}
+              className="relative rounded-2xl bg-white border border-[#DCE5DF] p-4 flex flex-col items-center justify-center gap-2 shadow-xs hover:border-[#14452F] transition-colors"
+            >
+              <div className="h-9 w-9 rounded-full bg-[#DCECE3] text-[#14452F] flex items-center justify-center">
+                <Bell className="h-4 w-4" />
+              </div>
+              <span className="text-xs font-bold text-[#0F1412]">Alerts</span>
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute top-3 right-3 h-4 min-w-4 rounded-full bg-[#E94F37] px-1 text-[10px] font-bold text-white flex items-center justify-center">
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </motion.button>
+          </div>
+        </div>
+
+        {/* Right Column: Animated Ring + Recent Transactions Card */}
+        <div className="lg:col-span-5 space-y-5">
+          <EditorialCard className="p-6 flex items-center justify-between gap-5">
+            <SpendingProgressRing
+              percentage={utilizationPercent}
+              size={128}
+              strokeWidth={11}
+              label="Spent"
+            />
+            <div className="space-y-2 flex-1">
+              <span
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
+                  utilizationPercent >= 100
+                    ? 'bg-[#FCE9E5] text-[#E94F37]'
+                    : utilizationPercent >= 80
+                      ? 'bg-[#FDF3F1] text-[#E94F37]'
+                      : 'bg-[#DCECE3] text-[#14452F]'
+                }`}
+              >
+                {utilizationPercent >= 100
+                  ? 'Budget Exceeded'
+                  : utilizationPercent >= 80
+                    ? 'Warning Zone (>=80%)'
+                    : 'Healthy Pace'}
+              </span>
+              <h2 className="text-base font-bold font-display text-[#0F1412]">
+                Monthly Discipline
+              </h2>
+              <p className="text-xs text-[#627369] leading-relaxed">
+                Keep daily outflow balanced so unexpected bills never push you
+                over 100%.
+              </p>
+            </div>
+          </EditorialCard>
+
+          <EditorialCard className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold font-display text-[#0F1412]">
+                Recent Transactions
+              </h2>
+              <Link
+                to="/expenses"
+                className="text-xs font-bold text-[#14452F] hover:underline"
+              >
+                View All
+              </Link>
+            </div>
+
+            {currentMonthExpenses.length === 0 ? (
+              <OrganicEmptyState
+                title="No transactions yet"
+                description="Tap Add to log your first expense."
+              />
+            ) : (
+              <div className="divide-y divide-[#EDF2EE]">
+                {currentMonthExpenses.slice(0, 4).map((exp) => {
+                  const cat = categories.find((c) => c.id === exp.categoryId);
+                  return (
+                    <motion.div
+                      key={exp.id}
+                      whileHover={{ x: 4 }}
+                      transition={{ duration: 0.15 }}
+                      className="py-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CategoryIconBadge
+                          icon={cat?.icon ?? 'tag'}
+                          color={cat?.color ?? exp.categoryColor ?? '#14452F'}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#0F1412] truncate">
+                            {exp.description}
+                          </p>
+                          <p className="text-xs text-[#627369]">
+                            {exp.categoryName} • {exp.paymentMethod}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-sm font-extrabold font-display tabular-nums text-[#0F1412] shrink-0">
+                        -{formatCurrency(exp.amount, currency)}
+                      </span>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </EditorialCard>
         </div>
       </div>
-    </div>
+
+      {/* Charts Row: Daily Velocity + Category Breakdown + Monthly Trends */}
+      <StaggerContainer className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <StaggerItem className="lg:col-span-5">
+          <EditorialCard className="p-6 h-full">
+            <h2 className="text-base font-bold font-display text-[#0F1412]">
+              Daily Spending Velocity
+            </h2>
+            <p className="text-xs text-[#627369] mb-4">
+              Outflow curve across this month
+            </p>
+            <div className="h-56">
+              {dailyData.length === 0 ? (
+                <OrganicEmptyState
+                  title="No daily trend yet"
+                  description="Add an expense to see your daily spending curve."
+                />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={dailyData}>
+                    <defs>
+                      <linearGradient id="mintVelocity" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#14452F" stopOpacity={0.28} />
+                        <stop offset="95%" stopColor="#7ED957" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fontSize: 11, fill: '#627369' }}
+                    />
+                    <YAxis tick={{ fontSize: 11, fill: '#627369' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#DCE5DF',
+                        borderRadius: '16px',
+                      }}
+                      formatter={(value: number) => formatCurrency(value, currency)}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="amount"
+                      stroke="#14452F"
+                      strokeWidth={2.5}
+                      fill="url(#mintVelocity)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </EditorialCard>
+        </StaggerItem>
+
+        <StaggerItem className="lg:col-span-4">
+          <EditorialCard className="p-6 h-full">
+            <h2 className="text-base font-bold font-display text-[#0F1412]">
+              Category Breakdown
+            </h2>
+            <p className="text-xs text-[#627369] mb-3">
+              Total Categories: {categoryData.length}
+            </p>
+            {categoryData.length === 0 ? (
+              <OrganicEmptyState
+                title="No categories spent"
+                description="Log an expense to see category shares."
+              />
+            ) : (
+              <div>
+                <div className="h-40">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categoryData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={42}
+                        outerRadius={68}
+                        paddingAngle={2}
+                      >
+                        {categoryData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#FFFFFF',
+                          borderColor: '#DCE5DF',
+                          borderRadius: '16px',
+                        }}
+                        formatter={(value: number) =>
+                          formatCurrency(value, currency)
+                        }
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-2 mt-1">
+                  {categoryData.map((cat) => (
+                    <div
+                      key={cat.name}
+                      className="flex items-center justify-between text-xs"
+                    >
+                      <span className="flex items-center gap-2 font-medium text-[#0F1412]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: cat.color }}
+                        />
+                        {cat.name}
+                      </span>
+                      <span className="font-bold tabular-nums text-[#14452F]">
+                        {formatCurrency(cat.value, currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </EditorialCard>
+        </StaggerItem>
+
+        <StaggerItem className="lg:col-span-3">
+          <EditorialCard className="p-6 h-full">
+            <h2 className="text-base font-bold font-display text-[#0F1412]">
+              Monthly Trends
+            </h2>
+            <p className="text-xs text-[#627369] mb-4">4-month history</p>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" />
+                  <XAxis
+                    dataKey="month"
+                    interval={0}
+                    tick={{ fontSize: 11, fill: '#627369' }}
+                  />
+                  <YAxis
+                    width={38}
+                    tickFormatter={(v: number) =>
+                      v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)
+                    }
+                    tick={{ fontSize: 11, fill: '#627369' }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#DCE5DF',
+                      borderRadius: '16px',
+                    }}
+                    formatter={(value: number) => formatCurrency(value, currency)}
+                  />
+                  <Bar dataKey="spent" fill="#14452F" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </EditorialCard>
+        </StaggerItem>
+      </StaggerContainer>
+
+      <ExpenseFormModal
+        isOpen={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+      />
+    </PageTransition>
   );
 }

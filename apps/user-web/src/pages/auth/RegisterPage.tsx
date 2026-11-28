@@ -1,10 +1,12 @@
 import { SUPPORTED_CURRENCIES } from '@expensemanager/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { motion } from 'framer-motion';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { brandEase } from '../../components/ds/MotionPrimitives';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 
@@ -55,24 +57,32 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6">
+    <div className="min-h-screen mint-aura-bg flex flex-col justify-center py-12 px-4 sm:px-6">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <BrandLogo />
-        <h1 className="mt-6 text-2xl font-bold text-slate-900">
-          Create your ExpenseManager account
+        <h1 className="mt-6 text-2xl sm:text-3xl font-extrabold font-display text-[#0F1412]">
+          Start your personal ledger
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-[#627369]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-blue-600 hover:underline">
+          <Link
+            to="/login"
+            className="font-semibold text-[#14452F] underline decoration-[#7ED957] decoration-2"
+          >
             Sign in
           </Link>
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: brandEase }}
+        className="mt-8 sm:mx-auto sm:w-full sm:max-w-md"
+      >
+        <div className="rounded-3xl bg-white border border-[#DCE5DF] p-6 sm:p-8 shadow-sm">
           {authError && (
-            <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3 flex items-start gap-2 text-xs text-red-700">
+            <div className="mb-4 rounded-2xl bg-[#FDF3F1] border border-[#E94F37]/40 p-3 flex items-start gap-2 text-xs text-[#C93B25]">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{authError}</span>
             </div>
@@ -80,42 +90,42 @@ export function RegisterPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
                 Full Name
               </label>
               <input
                 type="text"
                 placeholder="Aarav Sharma"
                 {...register('name')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
               />
               {errors.name && (
-                <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+                <p className="mt-1 text-xs text-[#E94F37]">{errors.name.message}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
                 Email address
               </label>
               <input
                 type="email"
                 placeholder="you@example.com"
                 {...register('email')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
               />
               {errors.email && (
-                <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+                <p className="mt-1 text-xs text-[#E94F37]">{errors.email.message}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
                 Preferred Currency
               </label>
               <select
                 {...register('preferredCurrency')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
               >
                 {SUPPORTED_CURRENCIES.map((curr) => (
                   <option key={curr.code} value={curr.code}>
@@ -126,49 +136,51 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
                 Password
               </label>
               <input
                 type="password"
                 placeholder="Minimum 6 characters"
                 {...register('password')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
               />
               {errors.password && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs text-[#E94F37]">
                   {errors.password.message}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
                 Confirm Password
               </label>
               <input
                 type="password"
                 placeholder="Repeat your password"
                 {...register('confirmPassword')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
               />
               {errors.confirmPassword && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs text-[#E94F37]">
                   {errors.confirmPassword.message}
                 </p>
               )}
             </div>
 
-            <button
+            <motion.button
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors disabled:opacity-60"
+              className="w-full rounded-full bg-[#0F1412] py-3 text-sm font-semibold text-white hover:bg-[#14452F] transition-colors disabled:opacity-60"
             >
               {isSubmitting ? 'Creating account...' : 'Create Account'}
-            </button>
+            </motion.button>
           </form>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

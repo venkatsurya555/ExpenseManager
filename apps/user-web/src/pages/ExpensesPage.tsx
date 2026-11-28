@@ -1,12 +1,34 @@
 import { PAYMENT_METHODS, type ExpenseDTO } from '@expensemanager/shared';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { CategoryIconBadge } from '../components/ds/CategoryIcon';
+import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives';
+import { OrganicEmptyState } from '../components/ds/OrganicEmptyState';
 import { ExpenseFormModal } from '../components/ui/ExpenseFormModal';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency } from '../utils/currency';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
+
+function formatGroupDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const yesterdayStr = yesterday.toISOString().slice(0, 10);
+  const targetStr = isoDate.slice(0, 10);
+
+  if (targetStr === todayStr) return 'Today';
+  if (targetStr === yesterdayStr) return 'Yesterday';
+  return date.toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 export function ExpensesPage() {
   const { user } = useAuth();
@@ -22,6 +44,7 @@ export function ExpensesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseDTO | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     return expenses
@@ -58,6 +81,21 @@ export function ExpensesPage() {
     currentPage * PAGE_SIZE
   );
 
+  // Group paginated transactions by Today / Yesterday / Date (like Reference Image 1)
+  const grouped = useMemo(() => {
+    const groups: Array<{ label: string; items: ExpenseDTO[] }> = [];
+    for (const exp of paginated) {
+      const label = formatGroupDate(exp.transactionDate);
+      const last = groups.at(-1);
+      if (last && last.label === label) {
+        last.items.push(exp);
+      } else {
+        groups.push({ label, items: [exp] });
+      }
+    }
+    return groups;
+  }, [paginated]);
+
   const filteredTotal = filtered.reduce((sum, e) => sum + e.amount, 0);
 
   const handleOpenAdd = () => {
@@ -79,32 +117,76 @@ export function ExpensesPage() {
     setPage(1);
   };
 
+  const pillMethods = [
+    { key: 'ALL', label: 'All' },
+    ...PAYMENT_METHODS.map((pm) => ({
+      key: pm,
+      label: pm === 'BANK_TRANSFER' ? 'Bank' : pm === 'OTHER' ? 'Other' : pm,
+    })),
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <PageTransition className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Expense Transactions
+          <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
+            Timeline Ledger
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold font-display text-[#0F1412] tracking-tight">
+            Transactions
           </h1>
-          <p className="text-sm text-slate-500">
-            Search, filter, add, edit, or delete your personal expenses.
+          <p className="text-sm text-[#627369]">
+            Filter by payment method, category, or date range.
           </p>
         </div>
-        <button
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.96 }}
           type="button"
           onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0F1412] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] shadow-sm"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4 text-[#7ED957]" />
           Add Expense
-        </button>
+        </motion.button>
       </div>
 
-      {/* Filters Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+      {/* Payment Method Animated Pills (Reference Image 1) */}
+      <div className="flex flex-wrap items-center gap-2">
+        {pillMethods.map((tab) => {
+          const active = paymentFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setPaymentFilter(tab.key);
+                setPage(1);
+              }}
+              className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors border ${
+                active
+                  ? 'border-[#14452F] text-[#0F1412]'
+                  : 'border-[#DCE5DF] bg-white text-[#627369] hover:text-[#0F1412]'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="tx-payment-pill"
+                  transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[#DCECE3]"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search, Category & Date Filters */}
+      <EditorialCard className="p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
           <div className="relative lg:col-span-2 flex items-center">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 pointer-events-none" />
+            <Search className="h-4 w-4 text-[#627369] absolute left-3.5 pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -113,7 +195,7 @@ export function ExpensesPage() {
                 setPage(1);
               }}
               placeholder="Search description or notes..."
-              className="w-full h-10 rounded-xl border border-slate-300 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none"
+              className="w-full h-10 rounded-full border border-[#DCE5DF] bg-[#F4F7F5] pl-10 pr-4 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -123,7 +205,7 @@ export function ExpensesPage() {
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-blue-600 focus:outline-none"
+            className="h-10 rounded-full border border-[#DCE5DF] bg-[#F4F7F5] px-4 text-sm text-[#0F1412] focus:border-[#14452F] focus:outline-none"
           >
             <option value="ALL">All Categories</option>
             {categories.map((c) => (
@@ -133,32 +215,16 @@ export function ExpensesPage() {
             ))}
           </select>
 
-          <select
-            value={paymentFilter}
-            onChange={(e) => {
-              setPaymentFilter(e.target.value);
-              setPage(1);
-            }}
-            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-blue-600 focus:outline-none"
-          >
-            <option value="ALL">All Payment Methods</option>
-            {PAYMENT_METHODS.map((pm) => (
-              <option key={pm} value={pm}>
-                {pm}
-              </option>
-            ))}
-          </select>
-
           <button
             type="button"
             onClick={handleResetFilters}
-            className="h-10 rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+            className="h-10 rounded-full border border-[#DCE5DF] bg-white px-4 text-sm font-semibold text-[#0F1412] hover:bg-[#F4F7F5] whitespace-nowrap transition-colors"
           >
             Clear Filters
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-[#627369]">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
               <span>From:</span>
@@ -169,7 +235,7 @@ export function ExpensesPage() {
                   setStartDate(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-700"
+                className="rounded-xl border border-[#DCE5DF] bg-[#F4F7F5] px-2.5 py-1 text-[#0F1412]"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -181,129 +247,191 @@ export function ExpensesPage() {
                   setEndDate(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-700"
+                className="rounded-xl border border-[#DCE5DF] bg-[#F4F7F5] px-2.5 py-1 text-[#0F1412]"
               />
             </label>
           </div>
-          <p className="font-medium text-slate-700">
+          <p className="font-medium text-[#14452F]">
             Showing {filtered.length} transactions • Total:{' '}
-            <span className="font-bold text-slate-900">
+            <span className="font-extrabold font-display tabular-nums text-[#0F1412]">
               {formatCurrency(filteredTotal, currency)}
             </span>
           </p>
         </div>
-      </div>
+      </EditorialCard>
 
-      {/* Transactions Table */}
-      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
-        {paginated.length === 0 ? (
-          <div className="p-12 text-center text-sm text-slate-500">
-            No matching transactions found. Try adjusting your filters or adding a
-            new expense.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="py-3.5 px-5">Date</th>
-                  <th className="py-3.5 px-5">Description</th>
-                  <th className="py-3.5 px-5">Category</th>
-                  <th className="py-3.5 px-5">Payment</th>
-                  <th className="py-3.5 px-5 text-right">Amount</th>
-                  <th className="py-3.5 px-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {paginated.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-slate-50/70">
-                    <td className="py-3.5 px-5 text-slate-600 whitespace-nowrap">
-                      {new Date(exp.transactionDate).toLocaleDateString()}
-                    </td>
-                    <td className="py-3.5 px-5">
-                      <p className="font-medium text-slate-900">
-                        {exp.description}
-                      </p>
-                      {exp.notes && (
-                        <p className="text-xs text-slate-500">{exp.notes}</p>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-5 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{
-                            backgroundColor: exp.categoryColor ?? '#64748B',
-                          }}
-                        />
-                        {exp.categoryName}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-5 text-xs font-medium text-slate-600">
-                      {exp.paymentMethod}
-                    </td>
-                    <td className="py-3.5 px-5 text-right font-semibold text-slate-900 whitespace-nowrap">
-                      {formatCurrency(exp.amount, currency)}
-                    </td>
-                    <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(exp)}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-blue-50 hover:text-blue-600"
-                          aria-label="Edit expense"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteExpense(exp.id)}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                          aria-label="Delete expense"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-600">
-            <span>
-              Page {currentPage} of {totalPages}
-            </span>
-            <div className="flex items-center gap-2">
+      {/* Grouped Transaction Cards */}
+      {grouped.length === 0 ? (
+        <EditorialCard className="p-4">
+          <OrganicEmptyState
+            title="No matching transactions"
+            description="Try clearing your active filters or record a new expense."
+            action={
               <button
                 type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium disabled:opacity-40"
+                onClick={handleOpenAdd}
+                className="rounded-full bg-[#0F1412] px-5 py-2 text-xs font-semibold text-white hover:bg-[#14452F]"
               >
-                Previous
+                Add Expense
               </button>
-              <button
-                type="button"
-                disabled={currentPage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium disabled:opacity-40"
-              >
-                Next
-              </button>
+            }
+          />
+        </EditorialCard>
+      ) : (
+        <div className="space-y-5">
+          {grouped.map((group) => (
+            <div key={group.label} className="space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#627369] px-1">
+                {group.label}
+              </p>
+
+              <EditorialCard className="divide-y divide-[#EDF2EE] overflow-hidden">
+                <AnimatePresence initial={false}>
+                  {group.items.map((exp) => {
+                    const cat = categories.find((c) => c.id === exp.categoryId);
+                    const isExpanded = expandedId === exp.id;
+                    return (
+                      <motion.div
+                        key={exp.id}
+                        layout
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="px-5 py-3.5 hover:bg-[#F4F7F5]/80 transition-colors"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : exp.id)
+                            }
+                            className="flex items-center gap-3.5 text-left min-w-0 flex-1"
+                          >
+                            <CategoryIconBadge
+                              icon={cat?.icon ?? 'tag'}
+                              color={cat?.color ?? exp.categoryColor ?? '#14452F'}
+                            />
+                            <div className="min-w-0">
+                              <p className="font-bold text-sm text-[#0F1412] truncate">
+                                {exp.description}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[#627369]">
+                                {exp.categoryName} • {exp.paymentMethod}
+                              </p>
+                            </div>
+                          </button>
+
+                          <div className="flex items-center justify-between sm:justify-end gap-4">
+                            <div className="text-right">
+                              <span className="block text-sm font-extrabold font-display tabular-nums text-[#0F1412]">
+                                -{formatCurrency(exp.amount, currency)}
+                              </span>
+                              <span className="block text-[11px] text-[#8A9990]">
+                                {new Date(exp.transactionDate).toLocaleDateString()}
+                              </span>
+                            </div>
+
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedId(isExpanded ? null : exp.id)
+                                }
+                                className="rounded-full p-1.5 text-[#627369] hover:bg-[#DCECE3]"
+                                aria-label="Inspect transaction details"
+                              >
+                                <ChevronDown
+                                  className={`h-4 w-4 transition-transform ${
+                                    isExpanded ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEdit(exp)}
+                                className="rounded-full p-1.5 text-[#14452F] hover:bg-[#DCECE3]"
+                                aria-label="Edit expense"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteExpense(exp.id)}
+                                className="rounded-full p-1.5 text-[#627369] hover:bg-[#FDF3F1] hover:text-[#E94F37]"
+                                aria-label="Delete expense"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <AnimatePresence>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="mt-3 ml-0 sm:ml-14 rounded-2xl bg-[#F4F7F5] border border-[#DCE5DF] p-3.5 text-xs text-[#14452F] flex flex-wrap gap-x-6 gap-y-1">
+                                <span>
+                                  <strong>Currency:</strong> {exp.currency}
+                                </span>
+                                <span>
+                                  <strong>Logged:</strong>{' '}
+                                  {new Date(exp.createdAt).toLocaleString()}
+                                </span>
+                                <span>
+                                  <strong>Notes:</strong>{' '}
+                                  {exp.notes ? exp.notes : 'No notes added'}
+                                </span>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </EditorialCard>
             </div>
+          ))}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2 py-2 text-xs text-[#627369]">
+          <span>
+            Page {currentPage} of {totalPages}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded-full border border-[#DCE5DF] bg-white px-4 py-1.5 font-semibold text-[#0F1412] disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="rounded-full border border-[#DCE5DF] bg-white px-4 py-1.5 font-semibold text-[#0F1412] disabled:opacity-40"
+            >
+              Next
+            </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <ExpenseFormModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         editingExpense={editingExpense}
       />
-    </div>
+    </PageTransition>
   );
 }

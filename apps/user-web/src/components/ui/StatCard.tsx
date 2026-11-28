@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 
 interface StatCardProps {
@@ -9,11 +10,11 @@ interface StatCardProps {
 }
 
 const toneClasses: Record<NonNullable<StatCardProps['tone']>, string> = {
-  neutral: 'bg-slate-100 text-slate-700',
-  positive: 'bg-emerald-50 text-emerald-700',
-  warning: 'bg-amber-50 text-amber-700',
-  danger: 'bg-red-50 text-red-700',
-  brand: 'bg-blue-50 text-blue-600',
+  neutral: 'bg-[#EBE3D5] text-[#344E41]',
+  positive: 'bg-[#EBF0EB] text-[#344E41]',
+  warning: 'bg-[#FDF3F1] text-[#C86D51]',
+  danger: 'bg-[#FCE9E5] text-[#E94F37]',
+  brand: 'bg-[#344E41] text-[#F5F0E6]',
 };
 
 export function StatCard({
@@ -24,25 +25,29 @@ export function StatCard({
   tone = 'neutral',
 }: StatCardProps) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+    <motion.div
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.2 }}
+      className="rounded-3xl bg-[#FDFBF7] border border-[#DDD3C1] p-5 shadow-[0_6px_24px_-12px_rgba(52,78,65,0.12)]"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5A6B61]">
             {title}
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+          <p className="mt-2 text-2xl font-extrabold font-display text-[#1D2D25] tracking-tight tabular-nums">
             {value}
           </p>
           {subtitle && (
-            <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
+            <p className="mt-1 text-xs text-[#5A6B61]">{subtitle}</p>
           )}
         </div>
         <div
-          className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${toneClasses[tone]}`}
+          className={`h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 ${toneClasses[tone]}`}
         >
           <Icon className="h-5 w-5" />
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

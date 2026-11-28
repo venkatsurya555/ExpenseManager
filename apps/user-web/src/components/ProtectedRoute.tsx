@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -7,8 +8,15 @@ export function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
-        Verifying your session...
+      <div className="min-h-screen flex flex-col items-center justify-center mint-aura-bg gap-3">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 1.1, ease: 'linear' }}
+          className="h-9 w-9 rounded-full border-3 border-[#DCECE3] border-t-[#14452F]"
+        />
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#14452F]">
+          Verifying session...
+        </p>
       </div>
     );
   }

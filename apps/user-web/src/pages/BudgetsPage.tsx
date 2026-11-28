@@ -1,8 +1,14 @@
 import { budgetInputSchema, type BudgetInput } from '@expensemanager/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, PiggyBank } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { AnimatedNumber } from '../components/ds/AnimatedNumber';
+import { CategoryIconBadge } from '../components/ds/CategoryIcon';
+import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives';
+import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
+import { WalletIllustration } from '../components/ds/WalletIllustration';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency, getCurrencySymbol } from '../utils/currency';
@@ -73,19 +79,22 @@ export function BudgetsPage() {
     setTimeout(() => setSavedNotice(false), 3000);
   };
 
-  // Compute current month spend per category
-  const spentByCategory = useMemo(() => {
-    const map = new Map<string, number>();
+  const categoryStats = useMemo(() => {
+    const spentMap = new Map<string, number>();
+    const countMap = new Map<string, number>();
     for (const exp of expenses) {
       const d = new Date(exp.transactionDate);
       if (d.getMonth() + 1 === currentMonth && d.getFullYear() === currentYear) {
-        map.set(exp.categoryId, (map.get(exp.categoryId) ?? 0) + exp.amount);
+        spentMap.set(
+          exp.categoryId,
+          (spentMap.get(exp.categoryId) ?? 0) + exp.amount
+        );
+        countMap.set(exp.categoryId, (countMap.get(exp.categoryId) ?? 0) + 1);
       }
     }
-    return map;
+    return { spentMap, countMap };
   }, [expenses, currentMonth, currentYear]);
 
-  // Budget history enriched with actual spend
   const budgetHistory = useMemo(() => {
     return [...budgets]
       .sort((a, b) => (a.year !== b.year ? b.year - a.year : b.month - a.month))
@@ -102,129 +111,178 @@ export function BudgetsPage() {
   }, [budgets, expenses]);
 
   return (
-    <div className="space-y-6">
+    <PageTransition className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-          Budget Management
-        </h1>
-        <p className="text-sm text-slate-500">
-          Set your overall monthly limit, configure category caps, and review
-          past months.
+        <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
+          Spending Limits
         </p>
+        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold font-display text-[#0F1412] tracking-tight">
+          Budget Categories
+        </h1>
       </div>
 
-      {/* Current Budget Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-            Current Month Limit
-          </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatCurrency(currentBudget?.totalLimit ?? 0, currency)}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-            Available Balance
-          </p>
-          <p
-            className={`mt-2 text-2xl font-bold ${
-              remainingBalance < 0 ? 'text-red-600' : 'text-emerald-600'
-            }`}
-          >
-            {formatCurrency(remainingBalance, currency)}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-            Utilization ({formatCurrency(currentMonthSpent, currency)} spent)
-          </p>
-          <p
-            className={`mt-2 text-2xl font-bold ${
-              utilizationPercent >= 100
-                ? 'text-red-600'
-                : utilizationPercent >= 80
-                  ? 'text-amber-600'
-                  : 'text-slate-900'
-            }`}
-          >
-            {utilizationPercent}%
-          </p>
-        </div>
-      </div>
-
-      {/* Edit / Create Monthly Budget Form */}
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-6"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <PiggyBank className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">
-              {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}{' '}
-              Budget Configuration
+      {/* Reference Image 2 Hero Card + Reference Image 1 Split Meter */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <EditorialCard
+          variant="mint"
+          className="lg:col-span-5 p-6 flex items-center justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <h2 className="text-xl font-extrabold font-display text-[#0F1412] leading-snug">
+              Configure Monthly
+              <br />
+              Budget Caps
             </h2>
-          </div>
-          {savedNotice && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-              <CheckCircle2 className="h-4 w-4" />
-              Budget saved
-            </span>
-          )}
-        </div>
-
-        <div className="max-w-sm">
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Total Monthly Spending Limit ({getCurrencySymbol(currency)})
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            {...register('totalLimit', { valueAsNumber: true })}
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-          />
-          {errors.totalLimit && (
-            <p className="mt-1 text-xs text-red-600">
-              {errors.totalLimit.message}
+            <p className="text-xs text-[#627369]">
+              Keep every category inside safe monthly boundaries.
             </p>
-          )}
-        </div>
+            <a
+              href="#budget-form"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F1412] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14452F] transition-colors"
+            >
+              <PiggyBank className="h-3.5 w-3.5 text-[#7ED957]" />
+              Edit Category Caps
+            </a>
+          </div>
+          <WalletIllustration />
+        </EditorialCard>
 
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900 mb-1">
-            Category-wise Limits (Optional — set 0 for no cap)
-          </h3>
-          <p className="text-xs text-slate-500 mb-4">
-            Compare each category&apos;s limit against your actual spending this
-            month.
-          </p>
+        <div className="lg:col-span-7 space-y-4">
+          <EditorialCard className="p-6">
+            <SplitBudgetBar
+              spentPercent={utilizationPercent}
+              spentLabel={formatCurrency(currentMonthSpent, currency)}
+              remainingLabel={formatCurrency(remainingBalance, currency)}
+            />
+          </EditorialCard>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <EditorialCard variant="forest" className="p-5 relative overflow-hidden">
+              <div className="emerald-stripes-overlay absolute inset-0 pointer-events-none" />
+              <div className="relative z-10">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                  Monthly Limit
+                </p>
+                <p className="mt-2 text-xl font-extrabold font-display tabular-nums">
+                  <AnimatedNumber
+                    value={currentBudget?.totalLimit ?? 0}
+                    formatter={(v) => formatCurrency(v, currency)}
+                  />
+                </p>
+              </div>
+            </EditorialCard>
+
+            <EditorialCard className="p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#627369]">
+                Available Balance
+              </p>
+              <p
+                className={`mt-2 text-xl font-extrabold font-display tabular-nums ${
+                  remainingBalance < 0 ? 'text-[#E94F37]' : 'text-[#14452F]'
+                }`}
+              >
+                <AnimatedNumber
+                  value={remainingBalance}
+                  formatter={(v) => formatCurrency(v, currency)}
+                />
+              </p>
+            </EditorialCard>
+
+            <EditorialCard className="p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#627369]">
+                Spent This Month
+              </p>
+              <p className="mt-2 text-xl font-extrabold font-display tabular-nums text-[#0F1412]">
+                <AnimatedNumber
+                  value={currentMonthSpent}
+                  formatter={(v) => formatCurrency(v, currency)}
+                />
+              </p>
+            </EditorialCard>
+          </div>
+        </div>
+      </div>
+
+      {/* Category Limits Form (Image 2 Stacked Cards Feel) */}
+      <EditorialCard id="budget-form" className="p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#EDF2EE]">
+            <h2 className="text-base font-bold font-display text-[#0F1412]">
+              {now.toLocaleDateString('en-US', {
+                month: 'long',
+                year: 'numeric',
+              })}{' '}
+              Limits
+            </h2>
+            {savedNotice && (
+              <motion.span
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14452F] bg-[#DCECE3] px-3 py-1 rounded-full"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Budget saved
+              </motion.span>
+            )}
+          </div>
+
+          <div className="max-w-sm">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
+              Total Monthly Spending Limit ({getCurrencySymbol(currency)})
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              {...register('totalLimit', { valueAsNumber: true })}
+              className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-4 py-2.5 text-sm font-bold tabular-nums text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
+            />
+            {errors.totalLimit && (
+              <p className="mt-1 text-xs text-[#E94F37]">
+                {errors.totalLimit.message}
+              </p>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeCategories.map((cat, index) => {
-              const spent = spentByCategory.get(cat.id) ?? 0;
+              const spent = categoryStats.spentMap.get(cat.id) ?? 0;
+              const txCount = categoryStats.countMap.get(cat.id) ?? 0;
               const configuredLimit =
                 currentBudget?.categoryLimits.find(
                   (cl) => cl.categoryId === cat.id
                 )?.limit ?? 0;
               const catPct =
                 configuredLimit > 0 ? (spent / configuredLimit) * 100 : 0;
+              const isOver = configuredLimit > 0 && catPct >= 100;
 
               return (
-                <div
+                <motion.div
                   key={cat.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
+                  whileHover={{ y: -2 }}
+                  className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                    isOver
+                      ? 'border-[#E94F37]/60 bg-[#FDF3F1]/40'
+                      : 'border-[#E3EAE5] bg-[#F4F7F5]/60'
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-sm font-medium text-slate-900 min-w-0">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.color }}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryIconBadge
+                        icon={cat.icon}
+                        color={cat.color}
+                        size="sm"
                       />
-                      <span className="truncate">{cat.name}</span>
-                    </span>
-                    <span className="text-xs text-slate-500 shrink-0">
-                      Spent: {formatCurrency(spent, currency)}
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#0F1412] truncate">
+                          {cat.name}
+                        </p>
+                        <p className="text-[11px] text-[#627369]">
+                          {txCount} {txCount === 1 ? 'transaction' : 'transactions'} so far
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold tabular-nums text-[#14452F] shrink-0">
+                      {formatCurrency(spent, currency)}
                     </span>
                   </div>
 
@@ -240,62 +298,66 @@ export function BudgetsPage() {
                     {...register(`categoryLimits.${index}.limit`, {
                       valueAsNumber: true,
                     })}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-blue-600 focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE5DF] bg-white px-3 py-2 text-sm tabular-nums text-[#0F1412] focus:border-[#14452F] focus:outline-none"
                     placeholder="0"
                   />
 
                   {configuredLimit > 0 && (
                     <div>
-                      <div className="flex justify-between text-[11px] mb-1">
-                        <span className="text-slate-500">
+                      <div className="flex justify-between text-[11px] mb-1.5">
+                        <span className="text-[#627369] font-medium">
                           {catPct.toFixed(0)}% used
                         </span>
                         {catPct >= 80 && (
-                          <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                          <span className="inline-flex items-center gap-1 font-bold text-[#E94F37]">
                             <AlertTriangle className="h-3 w-3" />
                             {catPct >= 100 ? 'Exceeded' : 'Near limit'}
                           </span>
                         )}
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
-                        <div
+                      <div className="h-2 w-full rounded-full bg-[#DCE5DF] overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.min(catPct, 100)}%` }}
+                          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                           className={`h-full rounded-full ${
                             catPct >= 100
-                              ? 'bg-red-600'
+                              ? 'bg-[#E94F37]'
                               : catPct >= 80
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-600'
+                                ? 'bg-[#F08C4B]'
+                                : 'bg-[#14452F]'
                           }`}
-                          style={{ width: `${Math.min(catPct, 100)}%` }}
                         />
                       </div>
                     </div>
                   )}
-                </div>
+                </motion.div>
               );
             })}
           </div>
-        </div>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
-          >
-            Save Monthly Budget
-          </button>
-        </div>
-      </form>
+          <div className="flex justify-end">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              type="submit"
+              className="rounded-full bg-[#0F1412] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] transition-colors shadow-xs"
+            >
+              Save Monthly Budget
+            </motion.button>
+          </div>
+        </form>
+      </EditorialCard>
 
       {/* Budget History */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-        <h2 className="text-base font-semibold text-slate-900 mb-4">
-          Budget History
+      <EditorialCard className="p-6">
+        <h2 className="text-base font-bold font-display text-[#0F1412] mb-4">
+          Monthly Budget Comparison &amp; History
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr className="border-b border-[#E6ECE8] text-xs uppercase text-[#627369]">
                 <th className="py-3 pr-4">Month</th>
                 <th className="py-3 pr-4">Budget Limit</th>
                 <th className="py-3 pr-4">Total Spent</th>
@@ -303,7 +365,7 @@ export function BudgetsPage() {
                 <th className="py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#EDF2EE]">
               {budgetHistory.map((b) => {
                 const label = new Date(b.year, b.month - 1, 1).toLocaleDateString(
                   'en-US',
@@ -311,22 +373,26 @@ export function BudgetsPage() {
                 );
                 return (
                   <tr key={b.id}>
-                    <td className="py-3 pr-4 font-medium text-slate-900">{label}</td>
-                    <td className="py-3 pr-4">
+                    <td className="py-3.5 pr-4 font-semibold text-[#0F1412]">
+                      {label}
+                    </td>
+                    <td className="py-3.5 pr-4 tabular-nums">
                       {formatCurrency(b.totalLimit, b.currency)}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td className="py-3.5 pr-4 tabular-nums">
                       {formatCurrency(b.spent, b.currency)}
                     </td>
-                    <td className="py-3 pr-4">{b.pct.toFixed(1)}%</td>
-                    <td className="py-3">
+                    <td className="py-3.5 pr-4 tabular-nums">
+                      {b.pct.toFixed(1)}%
+                    </td>
+                    <td className="py-3.5">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`inline-flex rounded-full px-3 py-0.5 text-xs font-bold ${
                           b.pct > 100
-                            ? 'bg-red-50 text-red-700'
+                            ? 'bg-[#FCE9E5] text-[#E94F37]'
                             : b.pct >= 80
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-[#FDF3F1] text-[#E94F37]'
+                              : 'bg-[#DCECE3] text-[#14452F]'
                         }`}
                       >
                         {b.pct > 100
@@ -342,7 +408,7 @@ export function BudgetsPage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </EditorialCard>
+    </PageTransition>
   );
 }

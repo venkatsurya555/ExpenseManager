@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 
@@ -7,8 +8,15 @@ export function AdminProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-sm text-slate-300">
-        Verifying administrator credentials...
+      <div className="min-h-screen flex flex-col items-center justify-center mint-aura-bg gap-3">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 1.0, ease: 'linear' }}
+          className="h-9 w-9 rounded-full border-3 border-[#DCE5DF] border-t-[#14452F] border-r-[#7ED957]"
+        />
+        <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
+          Verifying administrator credentials...
+        </p>
       </div>
     );
   }
