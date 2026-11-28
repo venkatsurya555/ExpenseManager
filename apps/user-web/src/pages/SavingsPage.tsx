@@ -119,6 +119,36 @@ function computeLocalSmartSplit(
   };
 }
 
+const DEMO_SAVINGS_STORAGE_KEY = 'em_demo_savings_state_v1';
+
+interface StoredDemoSavingsState {
+  demoIncome: number;
+  allocations: SavingsAllocationAmounts;
+  allocMode: SavingsAllocationMode;
+  smartStrategy: SmartSavingsStrategy;
+  demoTxs: SavingsTransactionDTO[];
+  demoBrokerConnected: boolean;
+}
+
+function loadStoredDemoSavingsState(): StoredDemoSavingsState | null {
+  try {
+    const raw = localStorage.getItem(DEMO_SAVINGS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredDemoSavingsState>;
+    if (!parsed.allocations || !Array.isArray(parsed.demoTxs)) return null;
+    return {
+      demoIncome: typeof parsed.demoIncome === 'number' ? parsed.demoIncome : 30000,
+      allocations: parsed.allocations,
+      allocMode: parsed.allocMode ?? 'SMART_SUGGESTED',
+      smartStrategy: parsed.smartStrategy ?? 'BALANCED',
+      demoTxs: parsed.demoTxs,
+      demoBrokerConnected: parsed.demoBrokerConnected ?? true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function SavingsPage() {
   const { user, isDemoMode } = useAuth();
   const { currentBudget, currentMonthSpent, remainingBalance } = useFinance();
@@ -135,22 +165,61 @@ export function SavingsPage() {
   const [loadingLive, setLoadingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
 
-  // Demo sandbox state (strictly isolated from live mode)
-  const [demoIncome, setDemoIncome] = useState(30000);
-  const [demoTxs, setDemoTxs] = useState<SavingsTransactionDTO[]>(
-    DEMO_SAVINGS_TRANSACTIONS
+  const initialDemoSavings = useMemo(
+    () => (isDemoMode ? loadStoredDemoSavingsState() : null),
+    [isDemoMode]
   );
-  const [demoBrokerConnected, setDemoBrokerConnected] = useState(true);
+
+  // Demo sandbox state (strictly isolated from live mode & persisted locally across reloads)
+  const [demoIncome, setDemoIncome] = useState(
+    () => initialDemoSavings?.demoIncome ?? 30000
+  );
+  const [demoTxs, setDemoTxs] = useState<SavingsTransactionDTO[]>(
+    () => initialDemoSavings?.demoTxs ?? DEMO_SAVINGS_TRANSACTIONS
+  );
+  const [demoBrokerConnected, setDemoBrokerConnected] = useState(
+    () => initialDemoSavings?.demoBrokerConnected ?? true
+  );
 
   // Allocation controls state
-  const [monthlyIncomeInput, setMonthlyIncomeInput] = useState('30000');
+  const [monthlyIncomeInput, setMonthlyIncomeInput] = useState(
+    () => String(initialDemoSavings?.demoIncome ?? 30000)
+  );
   const [allocations, setAllocations] = useState<SavingsAllocationAmounts>(() =>
+    initialDemoSavings?.allocations ??
     computeLocalSmartSplit(Math.max(0, remainingBalance), 'BALANCED')
   );
-  const [allocMode, setAllocMode] =
-    useState<SavingsAllocationMode>('SMART_SUGGESTED');
-  const [smartStrategy, setSmartStrategy] =
-    useState<SmartSavingsStrategy>('BALANCED');
+  const [allocMode, setAllocMode] = useState<SavingsAllocationMode>(
+    () => initialDemoSavings?.allocMode ?? 'SMART_SUGGESTED'
+  );
+  const [smartStrategy, setSmartStrategy] = useState<SmartSavingsStrategy>(
+    () => initialDemoSavings?.smartStrategy ?? 'BALANCED'
+  );
+
+  useEffect(() => {
+    if (!isDemoMode) return;
+    try {
+      const payload: StoredDemoSavingsState = {
+        demoIncome,
+        allocations,
+        allocMode,
+        smartStrategy,
+        demoTxs,
+        demoBrokerConnected,
+      };
+      localStorage.setItem(DEMO_SAVINGS_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    isDemoMode,
+    demoIncome,
+    allocations,
+    allocMode,
+    smartStrategy,
+    demoTxs,
+    demoBrokerConnected,
+  ]);
   const [savingPlan, setSavingPlan] = useState(false);
   const [planSavedBanner, setPlanSavedBanner] = useState(false);
 

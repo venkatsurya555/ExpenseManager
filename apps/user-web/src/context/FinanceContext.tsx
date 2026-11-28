@@ -44,6 +44,7 @@ interface FinanceContextValue {
   notifications: NotificationItem[];
   feedbackList: FeedbackDTO[];
   currentBudget: BudgetDTO | null;
+  standardMonthlyLimit: number;
   currentMonthSpent: number;
   remainingBalance: number;
   utilizationPercent: number;
@@ -61,28 +62,100 @@ interface FinanceContextValue {
   downloadCsvReport: (month: number, year: number) => Promise<void>;
 }
 
+const DEMO_FINANCE_STORAGE_KEY = 'em_demo_finance_state_v1';
+
+interface StoredDemoFinanceState {
+  expenses: ExpenseDTO[];
+  budgets: BudgetDTO[];
+  notifications: NotificationItem[];
+  feedbackList: FeedbackDTO[];
+  standardMonthlyLimit?: number;
+}
+
+function loadStoredDemoFinanceState(): StoredDemoFinanceState | null {
+  try {
+    const raw = localStorage.getItem(DEMO_FINANCE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredDemoFinanceState>;
+    if (!Array.isArray(parsed.budgets) || !Array.isArray(parsed.expenses)) {
+      return null;
+    }
+    return {
+      expenses: parsed.expenses,
+      budgets: parsed.budgets,
+      notifications: Array.isArray(parsed.notifications)
+        ? parsed.notifications
+        : DEMO_NOTIFICATIONS,
+      feedbackList: Array.isArray(parsed.feedbackList)
+        ? parsed.feedbackList
+        : DEMO_FEEDBACK,
+      standardMonthlyLimit:
+        typeof parsed.standardMonthlyLimit === 'number' &&
+        parsed.standardMonthlyLimit > 0
+          ? parsed.standardMonthlyLimit
+          : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 const FinanceContext = createContext<FinanceContextValue | null>(null);
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, isDemoMode } = useAuth();
+  const initialDemo = useMemo(
+    () => (isDemoMode ? loadStoredDemoFinanceState() : null),
+    [isDemoMode]
+  );
 
   const [categories, setCategories] = useState<CategoryDTO[]>(() =>
     isDemoMode ? DEMO_CATEGORIES : []
   );
   const [expenses, setExpenses] = useState<ExpenseDTO[]>(() =>
-    isDemoMode ? DEMO_EXPENSES : []
+    isDemoMode ? (initialDemo?.expenses ?? DEMO_EXPENSES) : []
   );
   const [budgets, setBudgets] = useState<BudgetDTO[]>(() =>
-    isDemoMode ? DEMO_BUDGETS : []
+    isDemoMode ? (initialDemo?.budgets ?? DEMO_BUDGETS) : []
+  );
+  const [standardMonthlyLimit, setStandardMonthlyLimit] = useState<number>(
+    () =>
+      initialDemo?.standardMonthlyLimit ??
+      initialDemo?.budgets?.[0]?.totalLimit ??
+      DEMO_BUDGETS[0]?.totalLimit ??
+      25000
   );
   const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
-    isDemoMode ? DEMO_NOTIFICATIONS : []
+    isDemoMode ? (initialDemo?.notifications ?? DEMO_NOTIFICATIONS) : []
   );
   const [feedbackList, setFeedbackList] = useState<FeedbackDTO[]>(() =>
-    isDemoMode ? DEMO_FEEDBACK : []
+    isDemoMode ? (initialDemo?.feedbackList ?? DEMO_FEEDBACK) : []
   );
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDemoMode) return;
+    try {
+      const payload: StoredDemoFinanceState = {
+        expenses,
+        budgets,
+        notifications,
+        feedbackList,
+        standardMonthlyLimit,
+      };
+      localStorage.setItem(DEMO_FINANCE_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }, [
+    isDemoMode,
+    expenses,
+    budgets,
+    notifications,
+    feedbackList,
+    standardMonthlyLimit,
+  ]);
 
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
@@ -103,6 +176,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       setCategories(cats);
       setExpenses(expRes.items);
       setBudgets(budgetHistory);
+      if (budgetHistory[0]?.totalLimit) {
+        setStandardMonthlyLimit(budgetHistory[0].totalLimit);
+      }
       setNotifications(
         notifRes.items.map((n) => ({
           id: n.id,
@@ -129,12 +205,26 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }
   }, [isAuthenticated, isDemoMode, refreshAll]);
 
-  const currentBudget = useMemo(
-    () =>
-      budgets.find((b) => b.month === currentMonth && b.year === currentYear) ??
-      null,
-    [budgets, currentMonth, currentYear]
-  );
+  const currentBudget = useMemo(() => {
+    const exact = budgets.find(
+      (b) => b.month === currentMonth && b.year === currentYear
+    );
+    if (exact) return exact;
+    if (!isDemoMode || standardMonthlyLimit <= 0) return null;
+    const nowIso = new Date().toISOString();
+    return {
+      id: `budget-${currentYear}-${currentMonth}`,
+      userId: user?.id ?? 'demo-user-1',
+      month: currentMonth,
+      year: currentYear,
+      currency: user?.preferredCurrency ?? 'INR',
+      totalLimit: standardMonthlyLimit,
+      categoryLimits: budgets[0]?.categoryLimits ?? [],
+      alertsSent: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+  }, [budgets, currentMonth, currentYear, isDemoMode, standardMonthlyLimit, user]);
 
   const currentMonthSpent = useMemo(() => {
     const totalCents = expenses
@@ -314,6 +404,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   };
 
   const saveBudget = async (input: BudgetInput) => {
+    setStandardMonthlyLimit(input.totalLimit);
     if (!isDemoMode) {
       await budgetsApi.upsert(input);
       await refreshAll();
@@ -457,6 +548,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         notifications,
         feedbackList,
         currentBudget,
+        standardMonthlyLimit,
         currentMonthSpent,
         remainingBalance,
         utilizationPercent,

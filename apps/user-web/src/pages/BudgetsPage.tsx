@@ -20,6 +20,7 @@ export function BudgetsPage() {
     budgets,
     expenses,
     currentBudget,
+    standardMonthlyLimit,
     currentMonthSpent,
     remainingBalance,
     utilizationPercent,
@@ -45,7 +46,7 @@ export function BudgetsPage() {
     defaultValues: {
       month: currentMonth,
       year: currentYear,
-      totalLimit: currentBudget?.totalLimit ?? 25000,
+      totalLimit: currentBudget?.totalLimit ?? standardMonthlyLimit,
       categoryLimits: activeCategories.map((c) => ({
         categoryId: c.id,
         limit:
@@ -59,7 +60,7 @@ export function BudgetsPage() {
     reset({
       month: currentMonth,
       year: currentYear,
-      totalLimit: currentBudget?.totalLimit ?? 25000,
+      totalLimit: currentBudget?.totalLimit ?? standardMonthlyLimit,
       categoryLimits: activeCategories.map((c) => ({
         categoryId: c.id,
         limit:
@@ -67,7 +68,7 @@ export function BudgetsPage() {
             ?.limit ?? 0,
       })),
     });
-  }, [currentBudget, currentMonth, currentYear, reset]);
+  }, [currentBudget, standardMonthlyLimit, currentMonth, currentYear, reset]);
 
   const onSubmit = async (data: BudgetInput) => {
     const cleaned: BudgetInput = {
