@@ -1,0 +1,20 @@
+{
+  "name": "expense-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ExpenseManager - Personal Expense Tracking and Monthly Budget Management System",
+  "workspaces": [
+    "packages/shared",
+    "backend",
+    "apps/user-web",
+    "apps/admin-web"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace=packages/shared run build",
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:user": "npm --workspace=apps/user-web run dev",
+    "dev:admin": "npm --workspace=apps/admin-web run dev",
+    "typecheck": "npm run build:shared && npm --workspace=backend run typecheck && npm --workspace=apps/user-web run typecheck && npm --workspace=apps/admin-web run typecheck",
+    "build": "npm run build:shared && npm --workspace=backend run build && npm --workspace=apps/user-web run build && npm --workspace=apps/admin-web run build"
+  }
+}
