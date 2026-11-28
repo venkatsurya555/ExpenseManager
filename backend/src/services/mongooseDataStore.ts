@@ -8,7 +8,22 @@ import {
   type FeedbackDTO,
   type FeedbackStatus,
   type FeedbackType,
+  type MetalPurity,
+  type MetalRateSource,
+  type MetalRateType,
+  type MetalRateUnit,
+  type MetalType,
   type PaymentMethod,
+  type PreciousMetalRateDTO,
+  type SavingsAllocationAmounts,
+  type SavingsAllocationMode,
+  type SavingsAllocationPlanDTO,
+  type SavingsCategory,
+  type SavingsProvider,
+  type SavingsTransactionDTO,
+  type SavingsTransactionStatus,
+  type SavingsTransactionType,
+  type SmartSavingsStrategy,
   type UserProfile,
   type UserStatus,
 } from '@expensemanager/shared';
@@ -23,6 +38,26 @@ import {
   NotificationModel,
   type INotificationDocument,
 } from '../models/Notification.js';
+import {
+  ProviderConnectionModel,
+  type IProviderConnectionDocument,
+} from '../models/ProviderConnection.js';
+import {
+  PreciousMetalRateModel,
+  type IPreciousMetalRateDocument,
+} from '../models/PreciousMetalRate.js';
+import {
+  PreciousMetalRateHistoryModel,
+  type IPreciousMetalRateHistoryDocument,
+} from '../models/PreciousMetalRateHistory.js';
+import {
+  SavingsAllocationModel,
+  type ISavingsAllocationDocument,
+} from '../models/SavingsAllocation.js';
+import {
+  SavingsTransactionModel,
+  type ISavingsTransactionDocument,
+} from '../models/SavingsTransaction.js';
 import { UserModel, type IUserDocument } from '../models/User.js';
 import type {
   ActivityLogRecord,
@@ -30,6 +65,7 @@ import type {
   ExpenseQueryOptions,
   IDataStore,
   NotificationRecord,
+  ProviderConnectionRecord,
 } from './dataStore.js';
 
 function isValidObjectId(id: string): boolean {
@@ -784,5 +820,370 @@ export class MongooseDataStore implements IDataStore {
       enforceStrongSessionTimeout: doc.enforceStrongSessionTimeout,
       auditAllCategoryChanges: doc.auditAllCategoryChanges,
     };
+  }
+
+  private toSavingsAllocationDTO(
+    doc: ISavingsAllocationDocument
+  ): SavingsAllocationPlanDTO {
+    return {
+      id: doc._id.toString(),
+      userId: doc.userId.toString(),
+      month: doc.month,
+      year: doc.year,
+      currency: doc.currency,
+      monthlyIncome: doc.monthlyIncome,
+      monthlyBudget: doc.monthlyBudget,
+      totalExpenses: doc.totalExpenses,
+      unspentBudget: doc.unspentBudget,
+      allocations: { ...doc.allocations },
+      mode: doc.mode,
+      smartStrategy: doc.smartStrategy,
+      updatedAt: doc.updatedAt.toISOString(),
+    };
+  }
+
+  private toSavingsTransactionDTO(
+    doc: ISavingsTransactionDocument
+  ): SavingsTransactionDTO {
+    return {
+      id: doc._id.toString(),
+      userId: doc.userId.toString(),
+      provider: doc.provider,
+      category: doc.category,
+      type: doc.type,
+      amount: doc.amount,
+      currency: doc.currency,
+      assetQuantity: doc.assetQuantity,
+      unitLabel: doc.unitLabel,
+      pricePerUnit: doc.pricePerUnit,
+      idempotencyKey: doc.idempotencyKey,
+      status: doc.status,
+      providerReferenceId: doc.providerReferenceId,
+      consentConfirmedAt: doc.consentConfirmedAt.toISOString(),
+      riskAcknowledgedAt: doc.riskAcknowledgedAt.toISOString(),
+      executionChannel: doc.executionChannel,
+      statusReason: doc.statusReason,
+      createdAt: doc.createdAt.toISOString(),
+      updatedAt: doc.updatedAt.toISOString(),
+    };
+  }
+
+  private toProviderConnectionRecord(
+    doc: IProviderConnectionDocument
+  ): ProviderConnectionRecord {
+    return {
+      id: doc._id.toString(),
+      userId: doc.userId.toString(),
+      provider: doc.provider,
+      isConnected: doc.isConnected,
+      accountLabel: doc.accountLabel,
+      encryptedAccessToken: doc.encryptedAccessToken,
+      connectedAt: doc.connectedAt?.toISOString(),
+      updatedAt: doc.updatedAt.toISOString(),
+    };
+  }
+
+  async upsertSavingsAllocation(input: {
+    userId: string;
+    month: number;
+    year: number;
+    currency: CurrencyCode;
+    monthlyIncome: number;
+    monthlyBudget: number;
+    totalExpenses: number;
+    unspentBudget: number;
+    allocations: SavingsAllocationAmounts;
+    mode: SavingsAllocationMode;
+    smartStrategy?: SmartSavingsStrategy;
+  }) {
+    const doc = await SavingsAllocationModel.findOneAndUpdate(
+      {
+        userId: new Types.ObjectId(input.userId),
+        month: input.month,
+        year: input.year,
+      },
+      {
+        $set: {
+          currency: input.currency,
+          monthlyIncome: input.monthlyIncome,
+          monthlyBudget: input.monthlyBudget,
+          totalExpenses: input.totalExpenses,
+          unspentBudget: input.unspentBudget,
+          allocations: input.allocations,
+          mode: input.mode,
+          smartStrategy: input.smartStrategy,
+        },
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+    return this.toSavingsAllocationDTO(doc);
+  }
+
+  async findSavingsAllocationForMonth(
+    userId: string,
+    month: number,
+    year: number
+  ) {
+    if (!isValidObjectId(userId)) return null;
+    const doc = await SavingsAllocationModel.findOne({
+      userId: new Types.ObjectId(userId),
+      month,
+      year,
+    });
+    return doc ? this.toSavingsAllocationDTO(doc) : null;
+  }
+
+  async findSavingsTransactionByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string
+  ) {
+    if (!isValidObjectId(userId)) return null;
+    const doc = await SavingsTransactionModel.findOne({
+      userId: new Types.ObjectId(userId),
+      idempotencyKey,
+    });
+    return doc ? this.toSavingsTransactionDTO(doc) : null;
+  }
+
+  async findSavingsTransactionByProviderRef(
+    provider: SavingsProvider,
+    providerReferenceId: string
+  ) {
+    const doc = await SavingsTransactionModel.findOne({
+      provider,
+      providerReferenceId,
+    });
+    return doc ? this.toSavingsTransactionDTO(doc) : null;
+  }
+
+  async createSavingsTransaction(input: {
+    userId: string;
+    provider: SavingsProvider;
+    category: SavingsCategory;
+    type: SavingsTransactionType;
+    amount: number;
+    currency: CurrencyCode;
+    assetQuantity: number;
+    unitLabel: 'INR' | 'GRAMS' | 'UNITS';
+    pricePerUnit: number;
+    idempotencyKey: string;
+    status: SavingsTransactionStatus;
+    providerReferenceId: string;
+    consentConfirmedAt: string;
+    riskAcknowledgedAt: string;
+    executionChannel: 'PARTNER_API' | 'DEMO_SIMULATION';
+    statusReason?: string;
+  }) {
+    const doc = await SavingsTransactionModel.create({
+      userId: new Types.ObjectId(input.userId),
+      provider: input.provider,
+      category: input.category,
+      type: input.type,
+      amount: input.amount,
+      currency: input.currency,
+      assetQuantity: input.assetQuantity,
+      unitLabel: input.unitLabel,
+      pricePerUnit: input.pricePerUnit,
+      idempotencyKey: input.idempotencyKey,
+      status: input.status,
+      providerReferenceId: input.providerReferenceId,
+      consentConfirmedAt: new Date(input.consentConfirmedAt),
+      riskAcknowledgedAt: new Date(input.riskAcknowledgedAt),
+      executionChannel: input.executionChannel,
+      statusReason: input.statusReason,
+    });
+    return this.toSavingsTransactionDTO(doc);
+  }
+
+  async updateSavingsTransactionStatus(
+    transactionId: string,
+    patch: {
+      status: SavingsTransactionStatus;
+      assetQuantity?: number;
+      pricePerUnit?: number;
+      statusReason?: string;
+    }
+  ) {
+    if (!isValidObjectId(transactionId)) return null;
+    const update: Record<string, unknown> = { status: patch.status };
+    if (patch.assetQuantity !== undefined) update.assetQuantity = patch.assetQuantity;
+    if (patch.pricePerUnit !== undefined) update.pricePerUnit = patch.pricePerUnit;
+    if (patch.statusReason !== undefined) update.statusReason = patch.statusReason;
+
+    const doc = await SavingsTransactionModel.findByIdAndUpdate(
+      transactionId,
+      update,
+      { new: true, runValidators: true }
+    );
+    return doc ? this.toSavingsTransactionDTO(doc) : null;
+  }
+
+  async listUserSavingsTransactions(userId: string) {
+    if (!isValidObjectId(userId)) return [];
+    const docs = await SavingsTransactionModel.find({
+      userId: new Types.ObjectId(userId),
+    }).sort({ createdAt: -1 });
+    return docs.map((d) => this.toSavingsTransactionDTO(d));
+  }
+
+  async upsertProviderConnection(input: {
+    userId: string;
+    provider: SavingsProvider;
+    isConnected: boolean;
+    accountLabel?: string;
+    encryptedAccessToken?: string;
+  }) {
+    const doc = await ProviderConnectionModel.findOneAndUpdate(
+      {
+        userId: new Types.ObjectId(input.userId),
+        provider: input.provider,
+      },
+      {
+        $set: {
+          isConnected: input.isConnected,
+          accountLabel: input.accountLabel,
+          encryptedAccessToken: input.encryptedAccessToken,
+          ...(input.isConnected ? { connectedAt: new Date() } : {}),
+        },
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+    return this.toProviderConnectionRecord(doc);
+  }
+
+  async listUserProviderConnections(userId: string) {
+    if (!isValidObjectId(userId)) return [];
+    const docs = await ProviderConnectionModel.find({
+      userId: new Types.ObjectId(userId),
+    });
+    return docs.map((d) => this.toProviderConnectionRecord(d));
+  }
+
+  private toMetalRateDTO(
+    doc: IPreciousMetalRateDocument | IPreciousMetalRateHistoryDocument
+  ): PreciousMetalRateDTO {
+    return {
+      id: doc._id.toString(),
+      metalType: doc.metalType,
+      purity: doc.purity,
+      price: doc.price,
+      currency: doc.currency,
+      unit: doc.unit,
+      source: doc.source,
+      rateType: doc.rateType,
+      publishedAt: doc.publishedAt.toISOString(),
+      fetchedAt: doc.fetchedAt.toISOString(),
+      createdAt: doc.createdAt.toISOString(),
+    };
+  }
+
+  async recordMetalRateSnapshots(
+    inputs: Array<{
+      metalType: MetalType;
+      purity: MetalPurity;
+      price: number;
+      currency: 'INR';
+      unit: MetalRateUnit;
+      source: MetalRateSource;
+      rateType: MetalRateType;
+      publishedAt: string;
+      fetchedAt: string;
+    }>
+  ) {
+    const saved: PreciousMetalRateDTO[] = [];
+    for (const item of inputs) {
+      const pubDate = new Date(item.publishedAt);
+      const fetchDate = new Date(item.fetchedAt);
+
+      const latestDoc = await PreciousMetalRateModel.findOneAndUpdate(
+        {
+          metalType: item.metalType,
+          purity: item.purity,
+          unit: item.unit,
+          source: item.source,
+          rateType: item.rateType,
+        },
+        {
+          $set: {
+            price: item.price,
+            currency: item.currency,
+            publishedAt: pubDate,
+            fetchedAt: fetchDate,
+          },
+        },
+        { upsert: true, new: true, runValidators: true }
+      );
+
+      // Append-only history with duplicate prevention (never overwrite)
+      await PreciousMetalRateHistoryModel.updateOne(
+        {
+          metalType: item.metalType,
+          purity: item.purity,
+          unit: item.unit,
+          source: item.source,
+          rateType: item.rateType,
+          publishedAt: pubDate,
+        },
+        {
+          $setOnInsert: {
+            price: item.price,
+            currency: item.currency,
+            fetchedAt: fetchDate,
+          },
+        },
+        { upsert: true }
+      );
+
+      saved.push(this.toMetalRateDTO(latestDoc));
+    }
+    return saved;
+  }
+
+  async getLatestMetalRates(filters?: {
+    metalType?: MetalType;
+    purity?: MetalPurity;
+    source?: MetalRateSource;
+    rateType?: MetalRateType;
+  }) {
+    const query: Record<string, unknown> = {};
+    if (filters?.metalType) query.metalType = filters.metalType;
+    if (filters?.purity) query.purity = filters.purity;
+    if (filters?.source) query.source = filters.source;
+    if (filters?.rateType) query.rateType = filters.rateType;
+
+    const docs = await PreciousMetalRateModel.find(query).sort({
+      metalType: 1,
+      purity: -1,
+    });
+    return docs.map((d) => this.toMetalRateDTO(d));
+  }
+
+  async listMetalRateHistory(options: {
+    metalType: MetalType;
+    purity: MetalPurity;
+    unit: MetalRateUnit;
+    source?: MetalRateSource;
+    rateType?: MetalRateType;
+    fromDate?: string;
+    toDate?: string;
+  }) {
+    const query: Record<string, unknown> = {
+      metalType: options.metalType,
+      purity: options.purity,
+      unit: options.unit,
+    };
+    if (options.source) query.source = options.source;
+    if (options.rateType) query.rateType = options.rateType;
+    if (options.fromDate || options.toDate) {
+      query.publishedAt = {
+        ...(options.fromDate ? { $gte: new Date(options.fromDate) } : {}),
+        ...(options.toDate ? { $lte: new Date(options.toDate) } : {}),
+      };
+    }
+
+    const docs = await PreciousMetalRateHistoryModel.find(query).sort({
+      publishedAt: 1,
+    });
+    return docs.map((d) => this.toMetalRateDTO(d));
   }
 }

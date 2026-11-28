@@ -58,3 +58,78 @@ export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 
 export const FEEDBACK_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+
+export const SAVINGS_CATEGORIES = ['JAR_GOLD', 'GOLD', 'SILVER', 'STOCKS'] as const;
+export type SavingsCategory = (typeof SAVINGS_CATEGORIES)[number];
+
+export const SAVINGS_PROVIDERS = [
+  'JAR',
+  'AUGMONT_GOLD',
+  'AUGMONT_SILVER',
+  'ZERODHA',
+] as const;
+export type SavingsProvider = (typeof SAVINGS_PROVIDERS)[number];
+
+export const SAVINGS_TRANSACTION_TYPES = ['BUY', 'SELL'] as const;
+export type SavingsTransactionType = (typeof SAVINGS_TRANSACTION_TYPES)[number];
+
+export const SAVINGS_TRANSACTION_STATUSES = [
+  'PENDING',
+  'PROCESSING',
+  'SUCCESSFUL',
+  'FAILED',
+  'REVERSED',
+] as const;
+export type SavingsTransactionStatus =
+  (typeof SAVINGS_TRANSACTION_STATUSES)[number];
+
+export const PROVIDER_CONNECTION_STATUSES = [
+  'NOT_CONFIGURED',
+  'ONBOARDING_REQUIRED',
+  'DISCONNECTED',
+  'CONNECTED',
+  'ERROR',
+] as const;
+export type ProviderConnectionStatus =
+  (typeof PROVIDER_CONNECTION_STATUSES)[number];
+
+export const SAVINGS_ALLOCATION_MODES = ['MANUAL', 'SMART_SUGGESTED'] as const;
+export type SavingsAllocationMode = (typeof SAVINGS_ALLOCATION_MODES)[number];
+
+export const SMART_SAVINGS_STRATEGIES = [
+  'BALANCED',
+  'CONSERVATIVE',
+  'GROWTH',
+] as const;
+export type SmartSavingsStrategy = (typeof SMART_SAVINGS_STRATEGIES)[number];
+
+export const METAL_TYPES = ['GOLD', 'SILVER'] as const;
+export type MetalType = (typeof METAL_TYPES)[number];
+
+export const GOLD_PURITIES = ['999', '916', '750', '585'] as const;
+export type GoldPurity = (typeof GOLD_PURITIES)[number];
+
+export const SILVER_PURITIES = ['999'] as const;
+export type SilverPurity = (typeof SILVER_PURITIES)[number];
+
+export const METAL_PURITIES = ['999', '916', '750', '585'] as const;
+export type MetalPurity = (typeof METAL_PURITIES)[number];
+
+export const METAL_RATE_UNITS = ['GRAM', 'KG'] as const;
+export type MetalRateUnit = (typeof METAL_RATE_UNITS)[number];
+
+export const METAL_RATE_SOURCES = ['IBJA', 'AUGMONT', 'DEMO_SIMULATION'] as const;
+export type MetalRateSource = (typeof METAL_RATE_SOURCES)[number];
+
+export const METAL_RATE_TYPES = ['BENCHMARK', 'BUY', 'SELL'] as const;
+export type MetalRateType = (typeof METAL_RATE_TYPES)[number];
+
+export const METAL_ANALYSIS_PERIODS = [
+  'TODAY',
+  '7D',
+  '30D',
+  '3M',
+  '6M',
+  '1Y',
+] as const;
+export type MetalAnalysisPeriod = (typeof METAL_ANALYSIS_PERIODS)[number];

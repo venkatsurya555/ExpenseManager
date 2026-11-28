@@ -9,6 +9,7 @@ import {
 import { setTokenVerifier } from './middleware/auth.js';
 import { seedDefaultCategories } from './scripts/seedCategories.js';
 import { setDataStore } from './services/dataStore.js';
+import { startMetalRateScheduler } from './services/metalRates/rateScheduler.service.js';
 import { MongooseDataStore } from './services/mongooseDataStore.js';
 
 async function bootstrap() {
@@ -42,6 +43,7 @@ async function bootstrap() {
     console.log(
       `ExpenseManager backend listening on http://localhost:${env.port}`
     );
+    startMetalRateScheduler();
   });
 }
 

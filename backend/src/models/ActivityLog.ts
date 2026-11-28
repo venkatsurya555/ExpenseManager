@@ -4,7 +4,7 @@ export interface IActivityLogDocument extends Document {
   adminId: Types.ObjectId;
   adminName: string;
   action: string;
-  targetType: 'USER' | 'CATEGORY' | 'NOTIFICATION' | 'FEEDBACK' | 'SYSTEM';
+  targetType: 'USER' | 'CATEGORY' | 'NOTIFICATION' | 'FEEDBACK' | 'SYSTEM' | 'SAVINGS';
   targetId?: string;
   details: string;
   createdAt: Date;
@@ -30,7 +30,7 @@ const activityLogSchema = new Schema<IActivityLogDocument>(
     },
     targetType: {
       type: String,
-      enum: ['USER', 'CATEGORY', 'NOTIFICATION', 'FEEDBACK', 'SYSTEM'],
+      enum: ['USER', 'CATEGORY', 'NOTIFICATION', 'FEEDBACK', 'SYSTEM', 'SAVINGS'],
       required: true,
     },
     targetId: {

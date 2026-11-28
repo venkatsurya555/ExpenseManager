@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -11,14 +12,26 @@ import { ExpensesPage } from './pages/ExpensesPage';
 import { LandingPage } from './pages/LandingPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { SavingsPage } from './pages/SavingsPage';
 import { SupportPage } from './pages/SupportPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
+    <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion="user">
       <AuthProvider>
         <FinanceProvider>
           <BrowserRouter>
@@ -33,6 +46,7 @@ export function App() {
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/expenses" element={<ExpensesPage />} />
                   <Route path="/budgets" element={<BudgetsPage />} />
+                  <Route path="/savings" element={<SavingsPage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/support" element={<SupportPage />} />
@@ -45,7 +59,8 @@ export function App() {
           </BrowserRouter>
         </FinanceProvider>
       </AuthProvider>
-    </MotionConfig>
+      </MotionConfig>
+    </QueryClientProvider>
   );
 }
 

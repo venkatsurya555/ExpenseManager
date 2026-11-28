@@ -8,9 +8,24 @@ import type {
   ExpenseInput,
   FeedbackDTO,
   FeedbackInput,
+  LatestMetalRatesPayloadDTO,
+  MetalAnalysisPeriod,
+  MetalCalculatorInput,
+  MetalPriceAnalysisDTO,
+  MetalPurchaseCalculatorResultDTO,
+  MetalPurity,
+  MetalType,
   PaginationMeta,
   PaymentMethod,
   ProfileUpdateInput,
+  SavingsAllocationAmounts,
+  SavingsAllocationInput,
+  SavingsAllocationPlanDTO,
+  SavingsDashboardDTO,
+  SavingsProviderStatusDTO,
+  SavingsTransactionDTO,
+  SavingsTransactionIntentInput,
+  SmartSavingsStrategy,
   UserProfile,
 } from '@expensemanager/shared';
 import axios from 'axios';
@@ -227,6 +242,131 @@ export const feedbackApi = {
     const res = await apiClient.get<ApiSuccessResponse<FeedbackDTO[]>>(
       '/feedback/my'
     );
+    return res.data.data;
+  },
+};
+
+export const savingsApi = {
+  async getDashboard(month?: number, year?: number) {
+    const res = await apiClient.get<ApiSuccessResponse<SavingsDashboardDTO>>(
+      '/savings/dashboard',
+      { params: { month, year } }
+    );
+    return res.data.data;
+  },
+  async getSmartSuggestion(
+    strategy: SmartSavingsStrategy,
+    month?: number,
+    year?: number,
+    amount?: number
+  ) {
+    const res = await apiClient.get<
+      ApiSuccessResponse<{
+        strategy: SmartSavingsStrategy;
+        availableAmount: number;
+        allocations: SavingsAllocationAmounts;
+        requiresExplicitConfirmation: boolean;
+        advisoryNotice: string;
+      }>
+    >('/savings/suggestions', {
+      params: { strategy, month, year, amount },
+    });
+    return res.data.data;
+  },
+  async saveAllocationPlan(data: SavingsAllocationInput) {
+    const res = await apiClient.put<ApiSuccessResponse<SavingsAllocationPlanDTO>>(
+      '/savings/allocations',
+      data
+    );
+    return res.data.data;
+  },
+  async listTransactions() {
+    const res = await apiClient.get<ApiSuccessResponse<SavingsTransactionDTO[]>>(
+      '/savings/transactions'
+    );
+    return res.data.data;
+  },
+  async initiateTransaction(data: SavingsTransactionIntentInput) {
+    const res = await apiClient.post<ApiSuccessResponse<SavingsTransactionDTO>>(
+      '/savings/transactions',
+      data
+    );
+    return res.data.data;
+  },
+};
+
+export const integrationsApi = {
+  async getJarStatus() {
+    const res = await apiClient.get<ApiSuccessResponse<SavingsProviderStatusDTO>>(
+      '/integrations/jar/status'
+    );
+    return res.data.data;
+  },
+  async getAugmontStatus() {
+    const res = await apiClient.get<
+      ApiSuccessResponse<{
+        gold: SavingsProviderStatusDTO;
+        silver: SavingsProviderStatusDTO;
+      }>
+    >('/integrations/augmont/status');
+    return res.data.data;
+  },
+  async getZerodhaStatus() {
+    const res = await apiClient.get<ApiSuccessResponse<SavingsProviderStatusDTO>>(
+      '/integrations/zerodha/status'
+    );
+    return res.data.data;
+  },
+  async startZerodhaOAuth() {
+    const res = await apiClient.post<
+      ApiSuccessResponse<{
+        loginUrl: string;
+        state: string;
+        oauthFlow: string;
+      }>
+    >('/integrations/zerodha/oauth/start');
+    return res.data.data;
+  },
+  async completeZerodhaOAuth(requestToken: string) {
+    const res = await apiClient.post<
+      ApiSuccessResponse<{
+        isConnected: boolean;
+        accountLabel?: string;
+        connectedAt?: string;
+      }>
+    >('/integrations/zerodha/oauth/callback', { requestToken });
+    return res.data.data;
+  },
+  async disconnectZerodha() {
+    const res = await apiClient.post<ApiSuccessResponse<{ isConnected: boolean }>>(
+      '/integrations/zerodha/disconnect'
+    );
+    return res.data.data;
+  },
+};
+
+export const metalRatesApi = {
+  async getLatest() {
+    const res = await apiClient.get<
+      ApiSuccessResponse<LatestMetalRatesPayloadDTO>
+    >('/savings/rates/latest');
+    return res.data.data;
+  },
+  async getAnalysis(
+    metalType: MetalType,
+    purity: MetalPurity,
+    period: MetalAnalysisPeriod
+  ) {
+    const res = await apiClient.get<ApiSuccessResponse<MetalPriceAnalysisDTO>>(
+      '/savings/rates/analysis',
+      { params: { metalType, purity, period } }
+    );
+    return res.data.data;
+  },
+  async calculate(input: MetalCalculatorInput) {
+    const res = await apiClient.post<
+      ApiSuccessResponse<MetalPurchaseCalculatorResultDTO>
+    >('/savings/calculate', input);
     return res.data.data;
   },
 };

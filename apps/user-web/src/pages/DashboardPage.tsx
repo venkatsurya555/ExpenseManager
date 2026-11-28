@@ -240,6 +240,14 @@ export function DashboardPage() {
                       ? `Mostly on ${topCategory.name}`
                       : 'No expenses logged yet'}
                   </span>
+                  {remainingBalance > 0 && (
+                    <Link
+                      to="/savings"
+                      className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/25 px-3 py-1 font-bold text-[#F5F0E6] hover:bg-white/25 transition-colors"
+                    >
+                      Save {formatCurrency(remainingBalance, currency)} →
+                    </Link>
+                  )}
                 </div>
               </div>
 

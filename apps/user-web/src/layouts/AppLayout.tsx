@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
   Bell,
+  Coins,
   HelpCircle,
   LayoutDashboard,
   LogOut,
@@ -23,6 +24,7 @@ const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/expenses', label: 'Transactions', icon: Receipt },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+  { to: '/savings', label: 'Savings', icon: Coins },
   { to: '/analytics', label: 'Insights', icon: BarChart3 },
   { to: '/notifications', label: 'Alerts', icon: Bell },
   { to: '/support', label: 'Support', icon: HelpCircle },
@@ -203,7 +205,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>
@@ -245,6 +247,7 @@ export function AppLayout() {
 
           {[
             { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+            { to: '/savings', label: 'Savings', icon: Coins },
             { to: '/analytics', label: 'Insights', icon: BarChart3 },
           ].map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to;

@@ -4,6 +4,14 @@ import {
   type CategoryDTO,
   type ExpenseDTO,
   type FeedbackDTO,
+  type LatestMetalRatesPayloadDTO,
+  type MetalAnalysisPeriod,
+  type MetalPriceAnalysisDTO,
+  type MetalPurchaseCalculatorResultDTO,
+  type MetalPurity,
+  type MetalType,
+  type PreciousMetalRateDTO,
+  type SavingsTransactionDTO,
   type UserProfile,
 } from '@expensemanager/shared';
 
@@ -360,3 +368,360 @@ export const DEMO_FEEDBACK: FeedbackDTO[] = [
     updatedAt: makeDate(prevYear, prevMonth, 19),
   },
 ];
+
+// Illustrative Demo-Preview-Only Savings Sandbox Dataset
+// Strictly isolated from live provider integrations.
+export const DEMO_SANDBOX_QUOTES = {
+  JAR_GOLD_INR_PER_GRAM: 12629.9,
+  AUGMONT_GOLD_INR_PER_GRAM: 12665.0,
+  AUGMONT_SILVER_INR_PER_GRAM: 154.3,
+  NIFTY50_ETF_UNIT_PRICE: 268.4,
+};
+
+export const DEMO_METAL_PRICE_TRENDS = [
+  { day: 'Day 1', gold: 12280, silver: 147.8, stockIndex: 256.4 },
+  { day: 'Day 5', gold: 12365, silver: 149.2, stockIndex: 259.1 },
+  { day: 'Day 10', gold: 12440, silver: 150.6, stockIndex: 261.8 },
+  { day: 'Day 15', gold: 12510, silver: 151.9, stockIndex: 260.2 },
+  { day: 'Day 20', gold: 12531.6, silver: 153.28, stockIndex: 265.6 },
+  { day: 'Today', gold: 12629.9, silver: 154.3, stockIndex: 268.4 },
+];
+
+export const DEMO_STOCK_HOLDINGS = [
+  { symbol: 'NIFTYBEES', name: 'Nippon India Nifty 50 ETF', units: 12, avgPrice: 252.0, ltp: 268.4 },
+  { symbol: 'GOLDBEES', name: 'Nippon India Gold ETF', units: 25, avgPrice: 61.5, ltp: 64.2 },
+  { symbol: 'LIQUIDBEES', name: 'Liquid ETF Treasury', units: 3, avgPrice: 1000.0, ltp: 1000.0 },
+];
+
+export const DEMO_SAVINGS_TRANSACTIONS: SavingsTransactionDTO[] = [
+  {
+    id: 'sav-tx-1',
+    userId: DEMO_USER.id,
+    provider: 'JAR',
+    category: 'JAR_GOLD',
+    type: 'BUY',
+    amount: 1500,
+    currency: 'INR',
+    assetQuantity: 0.2004,
+    unitLabel: 'GRAMS',
+    pricePerUnit: 7485,
+    idempotencyKey: 'demo-idem-jar-001',
+    status: 'SUCCESSFUL',
+    providerReferenceId: 'JAR-DEMO-89012',
+    consentConfirmedAt: makeDate(prevYear, prevMonth, 12),
+    riskAcknowledgedAt: makeDate(prevYear, prevMonth, 12),
+    executionChannel: 'DEMO_SIMULATION',
+    statusReason: 'Demo paper simulation confirmed',
+    createdAt: makeDate(prevYear, prevMonth, 12),
+    updatedAt: makeDate(prevYear, prevMonth, 12),
+  },
+  {
+    id: 'sav-tx-2',
+    userId: DEMO_USER.id,
+    provider: 'AUGMONT_GOLD',
+    category: 'GOLD',
+    type: 'BUY',
+    amount: 2000,
+    currency: 'INR',
+    assetQuantity: 0.2663,
+    unitLabel: 'GRAMS',
+    pricePerUnit: 7510,
+    idempotencyKey: 'demo-idem-gold-002',
+    status: 'SUCCESSFUL',
+    providerReferenceId: 'AUG-GLD-DEMO-4421',
+    consentConfirmedAt: makeDate(prevYear, prevMonth, 19),
+    riskAcknowledgedAt: makeDate(prevYear, prevMonth, 19),
+    executionChannel: 'DEMO_SIMULATION',
+    statusReason: 'Demo paper simulation confirmed',
+    createdAt: makeDate(prevYear, prevMonth, 19),
+    updatedAt: makeDate(prevYear, prevMonth, 19),
+  },
+  {
+    id: 'sav-tx-3',
+    userId: DEMO_USER.id,
+    provider: 'AUGMONT_SILVER',
+    category: 'SILVER',
+    type: 'BUY',
+    amount: 1200,
+    currency: 'INR',
+    assetQuantity: 12.6984,
+    unitLabel: 'GRAMS',
+    pricePerUnit: 94.5,
+    idempotencyKey: 'demo-idem-silver-003',
+    status: 'SUCCESSFUL',
+    providerReferenceId: 'AUG-SLV-DEMO-7719',
+    consentConfirmedAt: makeDate(currentYear, currentMonth, 4),
+    riskAcknowledgedAt: makeDate(currentYear, currentMonth, 4),
+    executionChannel: 'DEMO_SIMULATION',
+    statusReason: 'Demo paper simulation confirmed',
+    createdAt: makeDate(currentYear, currentMonth, 4),
+    updatedAt: makeDate(currentYear, currentMonth, 4),
+  },
+  {
+    id: 'sav-tx-4',
+    userId: DEMO_USER.id,
+    provider: 'ZERODHA',
+    category: 'STOCKS',
+    type: 'BUY',
+    amount: 3220.8,
+    currency: 'INR',
+    assetQuantity: 12,
+    unitLabel: 'UNITS',
+    pricePerUnit: 268.4,
+    idempotencyKey: 'demo-idem-kite-004',
+    status: 'SUCCESSFUL',
+    providerReferenceId: 'KITE-DEMO-90531',
+    consentConfirmedAt: makeDate(currentYear, currentMonth, 9),
+    riskAcknowledgedAt: makeDate(currentYear, currentMonth, 9),
+    executionChannel: 'DEMO_SIMULATION',
+    statusReason: 'Demo OAuth order paper-verified',
+    createdAt: makeDate(currentYear, currentMonth, 9),
+    updatedAt: makeDate(currentYear, currentMonth, 9),
+  },
+  {
+    id: 'sav-tx-5',
+    userId: DEMO_USER.id,
+    provider: 'AUGMONT_GOLD',
+    category: 'GOLD',
+    type: 'BUY',
+    amount: 1000,
+    currency: 'INR',
+    assetQuantity: 0.1332,
+    unitLabel: 'GRAMS',
+    pricePerUnit: 7510,
+    idempotencyKey: 'demo-idem-gold-005',
+    status: 'PROCESSING',
+    providerReferenceId: 'AUG-GLD-DEMO-5508',
+    consentConfirmedAt: makeDate(currentYear, currentMonth, 22),
+    riskAcknowledgedAt: makeDate(currentYear, currentMonth, 22),
+    executionChannel: 'DEMO_SIMULATION',
+    statusReason: 'Awaiting bullion settlement webhook confirmation',
+    createdAt: makeDate(currentYear, currentMonth, 22),
+    updatedAt: makeDate(currentYear, currentMonth, 22),
+  },
+];
+
+// Clearly Labeled Demo Simulation Dataset for Metal Rates UI Preview
+// Strictly separated from live IBJA/Augmont authorized data feeds.
+function makeDemoRate(
+  id: string,
+  metalType: MetalType,
+  purity: MetalPurity,
+  price: number,
+  unit: 'GRAM' | 'KG',
+  rateType: 'BENCHMARK' | 'BUY' | 'SELL',
+  publishedAt: string
+): PreciousMetalRateDTO {
+  return {
+    id,
+    metalType,
+    purity,
+    price,
+    currency: 'INR',
+    unit,
+    source: 'DEMO_SIMULATION',
+    rateType,
+    publishedAt,
+    fetchedAt: publishedAt,
+    createdAt: publishedAt,
+  };
+}
+
+export function buildDemoLatestMetalRates(): LatestMetalRatesPayloadDTO {
+  const pubIso = new Date().toISOString();
+  const gold999Bench = makeDemoRate('demo-g-999-b', 'GOLD', '999', 12629.9, 'GRAM', 'BENCHMARK', pubIso);
+  const gold999Buy = makeDemoRate('demo-g-999-buy', 'GOLD', '999', 12665.0, 'GRAM', 'BUY', pubIso);
+  const gold999Sell = makeDemoRate('demo-g-999-sell', 'GOLD', '999', 12310.0, 'GRAM', 'SELL', pubIso);
+  const gold916Bench = makeDemoRate('demo-g-916-b', 'GOLD', '916', 11569.0, 'GRAM', 'BENCHMARK', pubIso);
+  const gold750Bench = makeDemoRate('demo-g-750-b', 'GOLD', '750', 9472.4, 'GRAM', 'BENCHMARK', pubIso);
+  const gold585Bench = makeDemoRate('demo-g-585-b', 'GOLD', '585', 7388.5, 'GRAM', 'BENCHMARK', pubIso);
+
+  const silverBench = makeDemoRate('demo-s-999-b', 'SILVER', '999', 154.3, 'GRAM', 'BENCHMARK', pubIso);
+  const silverBuy = makeDemoRate('demo-s-999-buy', 'SILVER', '999', 156.2, 'GRAM', 'BUY', pubIso);
+  const silverSell = makeDemoRate('demo-s-999-sell', 'SILVER', '999', 148.9, 'GRAM', 'SELL', pubIso);
+  const silverKg = makeDemoRate('demo-s-999-kg', 'SILVER', '999', 154300, 'KG', 'BENCHMARK', pubIso);
+
+  return {
+    currency: 'INR',
+    timezone: 'Asia/Kolkata',
+    goldPerGram: {
+      '999': gold999Bench,
+      '916': gold916Bench,
+      '750': gold750Bench,
+      '585': gold585Bench,
+    },
+    silver999PerGram: silverBench,
+    silver999PerKg: silverKg,
+    comparison: {
+      gold24k: {
+        benchmark: gold999Bench,
+        providerBuy: gold999Buy,
+        providerSell: gold999Sell,
+        gstPercent: 3,
+        spreadInr: Math.round((gold999Buy.price - gold999Sell.price) * 100) / 100,
+      },
+      silver999PerGram: {
+        benchmark: silverBench,
+        providerBuy: silverBuy,
+        providerSell: silverSell,
+        gstPercent: 3,
+        spreadInr: Math.round((silverBuy.price - silverSell.price) * 100) / 100,
+      },
+    },
+    feeds: {
+      ibja: {
+        source: 'IBJA',
+        displayName: 'IBJA Official Benchmark (Demo Preview)',
+        configured: false,
+        status: 'ONBOARDING_REQUIRED',
+        lastFetchAttemptAt: pubIso,
+        lastSuccessfulFetchAt: pubIso,
+        isStale: false,
+        scheduleDescription:
+          'Demo Preview Mode active — configure IBJA_API_TOKEN for live AM/PM IBJA feeds',
+        documentationUrl: 'https://www.indiagoldratesapi.com/Documentation.aspx',
+        requiredEnvVars: ['IBJA_API_TOKEN', 'IBJA_API_BASE_URL'],
+      },
+      augmont: {
+        source: 'AUGMONT',
+        displayName: 'Augmont Bullion API (Demo Preview)',
+        configured: false,
+        status: 'ONBOARDING_REQUIRED',
+        lastFetchAttemptAt: pubIso,
+        lastSuccessfulFetchAt: pubIso,
+        isStale: false,
+        scheduleDescription:
+          'Demo Preview Mode active — configure Augmont partner credentials for live buy/sell quotes',
+        documentationUrl: 'https://business.augmont.com/',
+        requiredEnvVars: ['AUGMONT_API_KEY', 'AUGMONT_API_SECRET', 'AUGMONT_BASE_URL'],
+      },
+    },
+    cache: {
+      cachedAt: pubIso,
+      ttlSeconds: 300,
+      isStale: false,
+    },
+  };
+}
+
+export function buildDemoMetalAnalysis(
+  metalType: MetalType,
+  purity: MetalPurity,
+  period: MetalAnalysisPeriod
+): MetalPriceAnalysisDTO {
+  const baseByMetal: Record<string, number> = {
+    'GOLD-999': 12629.9,
+    'GOLD-916': 11569.0,
+    'GOLD-750': 9472.4,
+    'GOLD-585': 7388.5,
+    'SILVER-999': 154.3,
+  };
+  const currentPrice = baseByMetal[`${metalType}-${purity}`] ?? 12629.9;
+  const factorsByPeriod: Record<MetalAnalysisPeriod, number[]> = {
+    TODAY: [0.996, 0.998, 1.0],
+    '7D': [0.978, 0.984, 0.989, 0.993, 0.997, 1.0],
+    '30D': [0.952, 0.964, 0.971, 0.968, 0.985, 0.994, 1.0],
+    '3M': [0.915, 0.932, 0.948, 0.961, 0.979, 1.0],
+    '6M': [0.872, 0.895, 0.921, 0.944, 0.975, 1.0],
+    '1Y': [0.818, 0.849, 0.882, 0.918, 0.962, 1.0],
+  };
+  const offsetsDays: Record<MetalAnalysisPeriod, number> = {
+    TODAY: 0.3,
+    '7D': 7,
+    '30D': 30,
+    '3M': 90,
+    '6M': 180,
+    '1Y': 365,
+  };
+  const factors = factorsByPeriod[period];
+  const totalSpanMs = offsetsDays[period] * 24 * 60 * 60 * 1000;
+  const nowMs = Date.now();
+
+  const history: PreciousMetalRateDTO[] = factors.map((f, idx) => {
+    const ts = new Date(
+      nowMs - totalSpanMs * (1 - idx / Math.max(1, factors.length - 1))
+    ).toISOString();
+    return makeDemoRate(
+      `demo-hist-${metalType}-${purity}-${period}-${idx}`,
+      metalType,
+      purity,
+      Math.round(currentPrice * f * 100) / 100,
+      'GRAM',
+      'BENCHMARK',
+      ts
+    );
+  });
+
+  const previousPrice = history[0].price;
+  const absDiff = Math.round((currentPrice - previousPrice) * 100) / 100;
+  const pct = Math.round(((currentPrice - previousPrice) / previousPrice) * 10000) / 100;
+  const prices = history.map((h) => h.price);
+
+  return {
+    metalType,
+    purity,
+    unit: 'GRAM',
+    period,
+    timezone: 'Asia/Kolkata',
+    dataAvailable: true,
+    currentPrice,
+    previousPrice,
+    absoluteChange: absDiff,
+    percentChange: pct,
+    direction: Math.abs(pct) < 0.05 ? 'FLAT' : absDiff > 0 ? 'UP' : 'DOWN',
+    highPrice: Math.max(...prices),
+    lowPrice: Math.min(...prices),
+    averagePrice:
+      Math.round((prices.reduce((a, b) => a + b, 0) / prices.length) * 100) / 100,
+    source: 'DEMO_SIMULATION',
+    rateType: 'BENCHMARK',
+    latestPublishedAt: history[history.length - 1].publishedAt,
+    previousPublishedAt: history[0].publishedAt,
+    history,
+  };
+}
+
+export function calculateDemoMetalEstimate(
+  amountInr: number,
+  metalType: MetalType,
+  purity: MetalPurity
+): MetalPurchaseCalculatorResultDTO {
+  const rates = buildDemoLatestMetalRates();
+  const rate =
+    metalType === 'SILVER'
+      ? rates.comparison.silver999PerGram.providerBuy
+      : purity === '999'
+        ? rates.comparison.gold24k.providerBuy
+        : rates.goldPerGram[purity] ?? null;
+
+  const pricePerGram = rate?.price ?? 0;
+  const gstPercent = 3;
+  const netMetalInvestmentInr =
+    Math.round((amountInr / (1 + gstPercent / 100)) * 100) / 100;
+  const gstAmountInr =
+    Math.round((amountInr - netMetalInvestmentInr) * 100) / 100;
+  const qty =
+    pricePerGram > 0
+      ? Number((netMetalInvestmentInr / pricePerGram).toFixed(4))
+      : 0;
+
+  return {
+    amountInr,
+    metalType,
+    purity,
+    rateSource: 'DEMO_SIMULATION',
+    rateType: rate?.rateType ?? 'BENCHMARK',
+    applicablePricePerGram: pricePerGram,
+    estimatedQuantityGrams: qty,
+    gstPercent,
+    gstAmountInr,
+    additionalChargesInr: 0,
+    netMetalInvestmentInr,
+    estimatedTotalPayableInr: amountInr,
+    isEstimate: true,
+    dataAvailable: pricePerGram > 0,
+    quoteTimestamp: rate?.publishedAt ?? null,
+    disclaimer:
+      'Demo Estimate Only (Illustrative Paper Quote with 3% GST breakdown). Live executable quotes require connected Augmont/IBJA credentials.',
+  };
+}

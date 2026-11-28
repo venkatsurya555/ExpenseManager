@@ -6,7 +6,9 @@ import { budgetRouter } from './budgetRoutes.js';
 import { categoryRouter } from './categoryRoutes.js';
 import { expenseRouter } from './expenseRoutes.js';
 import { feedbackRouter } from './feedbackRoutes.js';
+import { integrationsRouter } from './integrations.routes.js';
 import { notificationRouter } from './notificationRoutes.js';
+import { savingsRouter } from '../savings/savings.routes.js';
 import { userRouter } from './userRoutes.js';
 
 export const apiRouter = Router();
@@ -19,4 +21,6 @@ apiRouter.use('/categories', categoryRouter);
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/notifications', notificationRouter);
 apiRouter.use('/feedback', feedbackRouter);
+apiRouter.use('/savings', savingsRouter);
+apiRouter.use('/integrations', integrationsRouter);
 apiRouter.use('/admin', adminRouter);
