@@ -123,6 +123,7 @@ export const METAL_RATE_SOURCES = [
   'IBJA',
   'AUGMONT',
   'DIGIGOLD',
+  'MARKET_SPOT',
   'DEMO_SIMULATION',
 ] as const;
 export type MetalRateSource = (typeof METAL_RATE_SOURCES)[number];

@@ -1,5 +1,6 @@
 import type {
   DigiGoldIntegrationStatusDTO,
+  LatestMetalRatesPayloadDTO,
   SavingsTransactionDTO,
 } from '@expensemanager/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -24,7 +25,7 @@ import {
 import { MetalRatesMonitorSection } from '../components/savings/MetalRatesMonitorSection';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import { integrationsApi, savingsApi } from '../services/userApi';
+import { integrationsApi, metalRatesApi, savingsApi } from '../services/userApi';
 import { formatCurrency } from '../utils/currency';
 
 const FALLBACK_DIGIGOLD_STATUS: DigiGoldIntegrationStatusDTO = {
@@ -96,23 +97,40 @@ export function GoldSilverPage() {
     staleTime: 60_000,
   });
 
+  const publicRatesQuery = useQuery<LatestMetalRatesPayloadDTO | null>({
+    queryKey: ['digigold-public-spot-rates'],
+    queryFn: async () => {
+      try {
+        return await metalRatesApi.getPublicLatest();
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60_000,
+    refetchInterval: 300_000,
+  });
+
   const digi = statusQuery.data ?? FALLBACK_DIGIGOLD_STATUS;
+  const activeGoldQuote =
+    digi.goldQuote ?? publicRatesQuery.data?.goldPerGram['999'] ?? null;
+  const activeSilverQuote =
+    digi.silverQuote ?? publicRatesQuery.data?.silver999PerGram ?? null;
   const goldNumeric = Math.max(0, Number(goldAmountInr) || 0);
   const silverNumeric = Math.max(0, Number(silverAmountInr) || 0);
 
   const estimatedGoldGrams = useMemo(() => {
-    if (!digi.goldQuote?.price || goldNumeric <= 0) return null;
+    if (!activeGoldQuote?.price || goldNumeric <= 0) return null;
     const gst = digi.taxPercent ?? 3;
     const netInr = goldNumeric / (1 + gst / 100);
-    return Number((netInr / digi.goldQuote.price).toFixed(4));
-  }, [digi.goldQuote, digi.taxPercent, goldNumeric]);
+    return Number((netInr / activeGoldQuote.price).toFixed(4));
+  }, [activeGoldQuote, digi.taxPercent, goldNumeric]);
 
   const estimatedSilverGrams = useMemo(() => {
-    if (!digi.silverQuote?.price || silverNumeric <= 0) return null;
+    if (!activeSilverQuote?.price || silverNumeric <= 0) return null;
     const gst = digi.taxPercent ?? 3;
     const netInr = silverNumeric / (1 + gst / 100);
-    return Number((netInr / digi.silverQuote.price).toFixed(4));
-  }, [digi.silverQuote, digi.taxPercent, silverNumeric]);
+    return Number((netInr / activeSilverQuote.price).toFixed(4));
+  }, [activeSilverQuote, digi.taxPercent, silverNumeric]);
 
   const bullionTxs = txsQuery.data ?? [];
 
@@ -204,12 +222,12 @@ export function GoldSilverPage() {
 
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6B61]">
-                Verified Rate
+                {digi.goldQuote ? 'Verified Partner Rate' : 'Live Market Rate'}
               </p>
-              <p className="text-sm font-extrabold text-[#344E41]">
-                {digi.goldQuote?.price
-                  ? `${formatCurrency(digi.goldQuote.price, 'INR')} / g`
-                  : 'Awaiting API Feed'}
+              <p className="text-sm font-extrabold text-[#344E41] tabular-nums">
+                {activeGoldQuote?.price
+                  ? `${formatCurrency(activeGoldQuote.price, 'INR')} / g`
+                  : 'Fetching Live Rate...'}
               </p>
             </div>
           </div>
@@ -233,24 +251,26 @@ export function GoldSilverPage() {
             />
           </div>
 
-          <div className="rounded-2xl bg-white border border-[#344E41]/15 p-4 space-y-1.5 text-xs">
-            <div className="flex justify-between">
+          <div className="rounded-2xl bg-white border border-[#344E41]/15 p-4 space-y-2 text-xs">
+            <div className="flex justify-between gap-3">
               <span className="text-[#5A6B61]">Purchase Summary</span>
               <span className="font-bold text-[#1D2D24]">
                 {formatCurrency(goldNumeric, 'INR')}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <span className="text-[#5A6B61]">Estimated Gold Quantity</span>
-              <span className="font-bold text-[#344E41]">
+              <span className="font-bold text-[#344E41] text-right">
                 {estimatedGoldGrams !== null
                   ? `~${estimatedGoldGrams} g (after GST)`
-                  : 'Shown live after partner feed connection'}
+                  : activeGoldQuote?.price
+                    ? 'Enter an amount to estimate'
+                    : 'Loading market rate...'}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[#5A6B61]">Tax Disclosure</span>
-              <span className="font-semibold text-[#1D2D24]">
+            <div className="flex justify-between gap-3">
+              <span className="text-[#5A6B61] shrink-0">Tax Disclosure</span>
+              <span className="font-semibold text-[#1D2D24] text-right">
                 3% GST applies on gold bullion in India
               </span>
             </div>
@@ -287,12 +307,12 @@ export function GoldSilverPage() {
 
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6B61]">
-                Verified Rate
+                {digi.silverQuote ? 'Verified Partner Rate' : 'Live Market Rate'}
               </p>
-              <p className="text-sm font-extrabold text-[#344E41]">
-                {digi.silverQuote?.price
-                  ? `${formatCurrency(digi.silverQuote.price, 'INR')} / g`
-                  : 'Awaiting API Feed'}
+              <p className="text-sm font-extrabold text-[#344E41] tabular-nums">
+                {activeSilverQuote?.price
+                  ? `${formatCurrency(activeSilverQuote.price, 'INR')} / g`
+                  : 'Fetching Live Rate...'}
               </p>
             </div>
           </div>
@@ -316,24 +336,26 @@ export function GoldSilverPage() {
             />
           </div>
 
-          <div className="rounded-2xl bg-white border border-[#344E41]/15 p-4 space-y-1.5 text-xs">
-            <div className="flex justify-between">
+          <div className="rounded-2xl bg-white border border-[#344E41]/15 p-4 space-y-2 text-xs">
+            <div className="flex justify-between gap-3">
               <span className="text-[#5A6B61]">Purchase Summary</span>
               <span className="font-bold text-[#1D2D24]">
                 {formatCurrency(silverNumeric, 'INR')}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <span className="text-[#5A6B61]">Estimated Silver Quantity</span>
-              <span className="font-bold text-[#344E41]">
+              <span className="font-bold text-[#344E41] text-right">
                 {estimatedSilverGrams !== null
                   ? `~${estimatedSilverGrams} g (after GST)`
-                  : 'Shown live after partner feed connection'}
+                  : activeSilverQuote?.price
+                    ? 'Enter an amount to estimate'
+                    : 'Loading market rate...'}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[#5A6B61]">Tax Disclosure</span>
-              <span className="font-semibold text-[#1D2D24]">
+            <div className="flex justify-between gap-3">
+              <span className="text-[#5A6B61] shrink-0">Tax Disclosure</span>
+              <span className="font-semibold text-[#1D2D24] text-right">
                 3% GST applies on silver bullion in India
               </span>
             </div>

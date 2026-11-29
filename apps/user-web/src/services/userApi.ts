@@ -375,6 +375,12 @@ export const metalRatesApi = {
     >('/savings/rates/latest');
     return res.data.data;
   },
+  async getPublicLatest() {
+    const res = await apiClient.get<
+      ApiSuccessResponse<LatestMetalRatesPayloadDTO>
+    >('/public/metal-rates/latest');
+    return res.data.data;
+  },
   async getAnalysis(
     metalType: MetalType,
     purity: MetalPurity,
@@ -386,10 +392,27 @@ export const metalRatesApi = {
     );
     return res.data.data;
   },
+  async getPublicAnalysis(
+    metalType: MetalType,
+    purity: MetalPurity,
+    period: MetalAnalysisPeriod
+  ) {
+    const res = await apiClient.get<ApiSuccessResponse<MetalPriceAnalysisDTO>>(
+      '/public/metal-rates/analysis',
+      { params: { metalType, purity, period } }
+    );
+    return res.data.data;
+  },
   async calculate(input: MetalCalculatorInput) {
     const res = await apiClient.post<
       ApiSuccessResponse<MetalPurchaseCalculatorResultDTO>
     >('/savings/calculate', input);
+    return res.data.data;
+  },
+  async calculatePublic(input: MetalCalculatorInput) {
+    const res = await apiClient.post<
+      ApiSuccessResponse<MetalPurchaseCalculatorResultDTO>
+    >('/public/metal-rates/calculate', input);
     return res.data.data;
   },
 };

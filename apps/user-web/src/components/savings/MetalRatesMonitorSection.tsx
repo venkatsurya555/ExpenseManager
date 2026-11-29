@@ -184,12 +184,24 @@ export function MetalRatesMonitorSection({
       };
 
       if (isDemoMode) {
-        return emptyFallback();
+        try {
+          return await metalRatesApi.getPublicLatest();
+        } catch {
+          return emptyFallback();
+        }
       }
       try {
-        return await metalRatesApi.getLatest();
+        const partnerData = await metalRatesApi.getLatest();
+        if (partnerData.goldPerGram['999'] || partnerData.silver999PerGram) {
+          return partnerData;
+        }
+        return await metalRatesApi.getPublicLatest();
       } catch {
-        return emptyFallback();
+        try {
+          return await metalRatesApi.getPublicLatest();
+        } catch {
+          return emptyFallback();
+        }
       }
     },
     refetchInterval: 300_000, // Automatic refresh from backend cache every 5 mins
@@ -226,15 +238,41 @@ export function MetalRatesMonitorSection({
         previousPublishedAt: null,
         history: [],
       };
-      if (isDemoMode) return emptyAnalysis;
+      if (isDemoMode) {
+        try {
+          return await metalRatesApi.getPublicAnalysis(
+            selectedAsset.metalType,
+            selectedAsset.purity,
+            selectedPeriod
+          );
+        } catch {
+          return emptyAnalysis;
+        }
+      }
       try {
-        return await metalRatesApi.getAnalysis(
+        const partnerAnalysis = await metalRatesApi.getAnalysis(
+          selectedAsset.metalType,
+          selectedAsset.purity,
+          selectedPeriod
+        );
+        if (partnerAnalysis.dataAvailable && partnerAnalysis.history.length > 0) {
+          return partnerAnalysis;
+        }
+        return await metalRatesApi.getPublicAnalysis(
           selectedAsset.metalType,
           selectedAsset.purity,
           selectedPeriod
         );
       } catch {
-        return emptyAnalysis;
+        try {
+          return await metalRatesApi.getPublicAnalysis(
+            selectedAsset.metalType,
+            selectedAsset.purity,
+            selectedPeriod
+          );
+        } catch {
+          return emptyAnalysis;
+        }
       }
     },
     staleTime: 60_000,
@@ -273,16 +311,43 @@ export function MetalRatesMonitorSection({
         disclaimer:
           'Authentic provider rates unavailable until IBJA or Augmont backend credentials are configured.',
       };
-      if (isDemoMode) return emptyEstimate;
+      if (isDemoMode) {
+        try {
+          return await metalRatesApi.calculatePublic({
+            amountInr: Math.round(calcNumericAmount * 100) / 100,
+            metalType: calcMetal,
+            purity: effectiveCalcPurity,
+            preferredRateType: 'BENCHMARK',
+          });
+        } catch {
+          return emptyEstimate;
+        }
+      }
       try {
-        return await metalRatesApi.calculate({
+        const partnerCalc = await metalRatesApi.calculate({
+          amountInr: Math.round(calcNumericAmount * 100) / 100,
+          metalType: calcMetal,
+          purity: effectiveCalcPurity,
+          preferredRateType: 'BENCHMARK',
+        });
+        if (partnerCalc.dataAvailable) return partnerCalc;
+        return await metalRatesApi.calculatePublic({
           amountInr: Math.round(calcNumericAmount * 100) / 100,
           metalType: calcMetal,
           purity: effectiveCalcPurity,
           preferredRateType: 'BENCHMARK',
         });
       } catch {
-        return emptyEstimate;
+        try {
+          return await metalRatesApi.calculatePublic({
+            amountInr: Math.round(calcNumericAmount * 100) / 100,
+            metalType: calcMetal,
+            purity: effectiveCalcPurity,
+            preferredRateType: 'BENCHMARK',
+          });
+        } catch {
+          return emptyEstimate;
+        }
       }
     },
     staleTime: 30_000,
@@ -326,8 +391,7 @@ export function MetalRatesMonitorSection({
             Gold &amp; Silver Rate Tracking &amp; Analyzer (INR)
           </h2>
           <p className="text-xs text-[#5A6A62] mt-0.5">
-            Primary Benchmark: IBJA (12:30 PM &amp; 6:30 PM IST) • Digital Buy/Sell:
-            Augmont Business API
+            Live Global Spot (COMEX + USD/INR FX) • Authorized Partner Benchmark: IBJA &amp; Augmont APIs
           </p>
         </div>
 
@@ -385,9 +449,9 @@ export function MetalRatesMonitorSection({
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F0E6]/15 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#7ED957]">
-                {isDemoMode
-                  ? 'Demo Simulation Rates • INR / Gram'
-                  : 'Authorized Gold Rates • INR / Gram'}
+                {rates?.goldPerGram['999']?.source === 'IBJA'
+                  ? 'Authorized IBJA Benchmark • INR / Gram'
+                  : 'Live Market Spot • INR / Gram'}
               </span>
               <h3 className="mt-2 text-xl font-extrabold font-display">
                 GOLD RATE CARD
@@ -399,11 +463,11 @@ export function MetalRatesMonitorSection({
             </div>
             <div className="sm:text-right text-[11px] text-[#D8E0D8] shrink-0">
               <p className="font-bold text-white">
-                {rates?.feeds.ibja.status === 'ACTIVE'
+                {rates?.goldPerGram['999']?.source === 'IBJA'
                   ? 'IBJA Active'
-                  : isDemoMode
-                    ? 'Demo Preview'
-                    : 'IBJA Onboarding Req.'}
+                  : rates?.goldPerGram['999']?.source === 'MARKET_SPOT'
+                    ? 'Live COMEX + FX Spot'
+                    : 'Feed Pending'}
               </p>
               <p>{formatIstTimestamp(rates?.goldPerGram['999']?.publishedAt)}</p>
             </div>
