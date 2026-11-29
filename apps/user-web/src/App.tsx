@@ -15,6 +15,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SavingsPage } from './pages/SavingsPage';
+import { StocksPage } from './pages/StocksPage';
 import { SupportPage } from './pages/SupportPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -51,6 +52,7 @@ export function App() {
                   <Route path="/budgets" element={<BudgetsPage />} />
                   <Route path="/savings" element={<SavingsPage />} />
                   <Route path="/gold-silver" element={<GoldSilverPage />} />
+                  <Route path="/stocks" element={<StocksPage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/support" element={<SupportPage />} />

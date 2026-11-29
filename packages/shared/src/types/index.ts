@@ -120,6 +120,35 @@ export interface DigiGoldIntegrationStatusDTO {
   disclaimer: string;
 }
 
+export interface GrowwStockQuoteDTO {
+  rank: number;
+  isin: string;
+  companyName: string;
+  companyShortName: string;
+  searchId: string;
+  nseScriptCode: string;
+  bseScriptCode: string;
+  logoUrl: string;
+  ltp: number;
+  previousClose: number;
+  dayChange: number;
+  dayChangePercent: number;
+  yearHigh: number;
+  yearLow: number;
+  marketCapCr: number;
+  tag?: string;
+  growwBuyUrl: string;
+}
+
+export interface GrowwTopStocksPayloadDTO {
+  source: 'GROWW';
+  sourceUrl: string;
+  timezone: 'Asia/Kolkata';
+  fetchedAt: string;
+  totalAvailable: number;
+  stocks: GrowwStockQuoteDTO[];
+}
+
 export interface FeedbackDTO {
   id: string;
   userId: string;

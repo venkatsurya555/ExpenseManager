@@ -123,6 +123,7 @@ export const METAL_RATE_SOURCES = [
   'IBJA',
   'AUGMONT',
   'DIGIGOLD',
+  'SLN_BULLION',
   'MARKET_SPOT',
   'DEMO_SIMULATION',
 ] as const;

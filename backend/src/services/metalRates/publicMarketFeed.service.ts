@@ -6,11 +6,14 @@ import type {
   MetalPriceAnalysisDTO,
   MetalPurchaseCalculatorResultDTO,
   MetalPurity,
+  MetalRateSource,
   MetalRateUnit,
   MetalType,
   PreciousMetalRateDTO,
 } from '@expensemanager/shared';
+import { getDataStore } from '../dataStore.js';
 import { STANDARD_BULLION_GST_PERCENT } from './augmont.service.js';
+import { fetchSlnBullionLiveRates } from './slnBullion.service.js';
 
 const TROY_OUNCE_IN_GRAMS = 31.1034768;
 const SPOT_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -174,6 +177,7 @@ function makeSnapshot(input: {
   purity: MetalPurity;
   price: number;
   unit: MetalRateUnit;
+  source: MetalRateSource;
   publishedAt: string;
   fetchedAt: string;
 }): PreciousMetalRateDTO {
@@ -184,7 +188,7 @@ function makeSnapshot(input: {
     price: round2(input.price),
     currency: 'INR',
     unit: input.unit,
-    source: 'MARKET_SPOT',
+    source: input.source,
     rateType: 'BENCHMARK',
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
@@ -195,61 +199,68 @@ function makeSnapshot(input: {
 function buildLatestPayloadFromPerGram(input: {
   gold24kPerGram: number;
   silver999PerGram: number;
+  source: MetalRateSource;
   publishedAt: string;
   fetchedAt: string;
 }): LatestMetalRatesPayloadDTO {
   const g999 = makeSnapshot({
-    id: `market-gold-999-${input.publishedAt}`,
+    id: `${input.source.toLowerCase()}-gold-999-${input.publishedAt}`,
     metalType: 'GOLD',
     purity: '999',
     price: input.gold24kPerGram,
     unit: 'GRAM',
+    source: input.source,
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
   });
   const g916 = makeSnapshot({
-    id: `market-gold-916-${input.publishedAt}`,
+    id: `${input.source.toLowerCase()}-gold-916-${input.publishedAt}`,
     metalType: 'GOLD',
     purity: '916',
     price: input.gold24kPerGram * GOLD_PURITY_FACTORS['916'],
     unit: 'GRAM',
+    source: input.source,
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
   });
   const g750 = makeSnapshot({
-    id: `market-gold-750-${input.publishedAt}`,
+    id: `${input.source.toLowerCase()}-gold-750-${input.publishedAt}`,
     metalType: 'GOLD',
     purity: '750',
     price: input.gold24kPerGram * GOLD_PURITY_FACTORS['750'],
     unit: 'GRAM',
+    source: input.source,
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
   });
   const g585 = makeSnapshot({
-    id: `market-gold-585-${input.publishedAt}`,
+    id: `${input.source.toLowerCase()}-gold-585-${input.publishedAt}`,
     metalType: 'GOLD',
     purity: '585',
     price: input.gold24kPerGram * GOLD_PURITY_FACTORS['585'],
     unit: 'GRAM',
+    source: input.source,
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
   });
 
   const sGram = makeSnapshot({
-    id: `market-silver-gram-${input.publishedAt}`,
+    id: `${input.source.toLowerCase()}-silver-gram-${input.publishedAt}`,
     metalType: 'SILVER',
     purity: '999',
     price: input.silver999PerGram,
     unit: 'GRAM',
+    source: input.source,
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
   });
   const sKg = makeSnapshot({
-    id: `market-silver-kg-${input.publishedAt}`,
+    id: `${input.source.toLowerCase()}-silver-kg-${input.publishedAt}`,
     metalType: 'SILVER',
     purity: '999',
     price: input.silver999PerGram * 1000,
     unit: 'KG',
+    source: input.source,
     publishedAt: input.publishedAt,
     fetchedAt: input.fetchedAt,
   });
@@ -284,15 +295,23 @@ function buildLatestPayloadFromPerGram(input: {
     feeds: {
       ibja: {
         source: 'IBJA',
-        displayName: 'COMEX + FX Live Market Feed (Public Spot)',
+        displayName:
+          input.source === 'SLN_BULLION'
+            ? 'SLN Bullion Live Spot (slnbullion.in)'
+            : 'COMEX + FX Live Market Feed (Public Spot)',
         configured: true,
         status: 'ACTIVE',
         lastFetchAttemptAt: input.fetchedAt,
         lastSuccessfulFetchAt: input.fetchedAt,
         isStale: false,
         scheduleDescription:
-          'Live global COMEX Gold/Silver futures converted via live USD/INR FX',
-        documentationUrl: 'https://www.indiagoldratesapi.com/Documentation.aspx',
+          input.source === 'SLN_BULLION'
+            ? 'Live Indian Bullion Spot rates from https://slnbullion.in/ (excl. 3% GST)'
+            : 'Live global COMEX Gold/Silver futures converted via live USD/INR FX',
+        documentationUrl:
+          input.source === 'SLN_BULLION'
+            ? 'https://slnbullion.in/'
+            : 'https://www.indiagoldratesapi.com/Documentation.aspx',
         requiredEnvVars: ['IBJA_API_TOKEN', 'IBJA_API_BASE_URL'],
       },
       augmont: {
@@ -322,42 +341,74 @@ export async function getPublicLatestMetalRatesPayload(): Promise<LatestMetalRat
 
   const fetchedAt = new Date().toISOString();
   try {
-    const [gold, silver, fx] = await Promise.all([
-      fetchYahooSeries('GC=F', '1d', '15m'),
-      fetchYahooSeries('SI=F', '1d', '15m'),
-      fetchYahooSeries('INR=X', '5d', '1h'),
-    ]);
-    if (!gold.spotPrice || !silver.spotPrice || !fx.spotPrice) {
-      throw new Error('Incomplete Yahoo spot response');
-    }
-    const gold24kPerGram = round2(
-      (gold.spotPrice * fx.spotPrice) / TROY_OUNCE_IN_GRAMS
-    );
-    const silver999PerGram = round2(
-      (silver.spotPrice * fx.spotPrice) / TROY_OUNCE_IN_GRAMS
-    );
-    const publishedAt = new Date(
-      Math.max(gold.spotTimeSec, silver.spotTimeSec) * 1000
-    ).toISOString();
-
+    const sln = await fetchSlnBullionLiveRates();
     const payload = buildLatestPayloadFromPerGram({
-      gold24kPerGram,
-      silver999PerGram,
-      publishedAt,
+      gold24kPerGram: sln.gold24kPerGram,
+      silver999PerGram: sln.silver999PerGram,
+      source: 'SLN_BULLION',
+      publishedAt: sln.fetchedAt,
       fetchedAt,
     });
+
+    // Store snapshot in repository archive cleanly
+    try {
+      const store = getDataStore();
+      await store.recordMetalRateSnapshots([
+        payload.goldPerGram['999']!,
+        payload.goldPerGram['916']!,
+        payload.goldPerGram['750']!,
+        payload.goldPerGram['585']!,
+        payload.silver999PerGram!,
+        payload.silver999PerKg!,
+      ]);
+    } catch {
+      // Non-fatal if DB snapshot write skips
+    }
+
     spotCache = { fetchedAtMs: nowMs, payload };
     return payload;
   } catch {
-    const fallback = await fetchFallbackSpotInr();
-    const payload = buildLatestPayloadFromPerGram({
-      gold24kPerGram: fallback.gold24kPerGram,
-      silver999PerGram: fallback.silver999PerGram,
-      publishedAt: fallback.publishedAtIso,
-      fetchedAt,
-    });
-    spotCache = { fetchedAtMs: nowMs, payload };
-    return payload;
+    // Fallback to COMEX + FX -> jsDelivr if SLN Bullion unreachable
+    try {
+      const [gold, silver, fx] = await Promise.all([
+        fetchYahooSeries('GC=F', '1d', '15m'),
+        fetchYahooSeries('SI=F', '1d', '15m'),
+        fetchYahooSeries('INR=X', '5d', '1h'),
+      ]);
+      if (!gold.spotPrice || !silver.spotPrice || !fx.spotPrice) {
+        throw new Error('Incomplete Yahoo spot response');
+      }
+      const gold24kPerGram = round2(
+        (gold.spotPrice * fx.spotPrice) / TROY_OUNCE_IN_GRAMS
+      );
+      const silver999PerGram = round2(
+        (silver.spotPrice * fx.spotPrice) / TROY_OUNCE_IN_GRAMS
+      );
+      const publishedAt = new Date(
+        Math.max(gold.spotTimeSec, silver.spotTimeSec) * 1000
+      ).toISOString();
+
+      const payload = buildLatestPayloadFromPerGram({
+        gold24kPerGram,
+        silver999PerGram,
+        source: 'MARKET_SPOT',
+        publishedAt,
+        fetchedAt,
+      });
+      spotCache = { fetchedAtMs: nowMs, payload };
+      return payload;
+    } catch {
+      const fallback = await fetchFallbackSpotInr();
+      const payload = buildLatestPayloadFromPerGram({
+        gold24kPerGram: fallback.gold24kPerGram,
+        silver999PerGram: fallback.silver999PerGram,
+        source: 'MARKET_SPOT',
+        publishedAt: fallback.publishedAtIso,
+        fetchedAt,
+      });
+      spotCache = { fetchedAtMs: nowMs, payload };
+      return payload;
+    }
   }
 }
 
@@ -457,22 +508,64 @@ export async function getPublicMetalRateAnalysis(options: {
   const unitFactor = options.metalType === 'SILVER' && unit === 'KG' ? 1000 : 1;
   const fetchedIso = new Date().toISOString();
 
+  // Align historical curve to live domestic SLN Bullion spot parity when active
+  const latestPayload = await getPublicLatestMetalRatesPayload();
+  const liveSpot999 =
+    options.metalType === 'GOLD'
+      ? (latestPayload.goldPerGram['999']?.price ?? null)
+      : (latestPayload.silver999PerGram?.price ?? null);
+  const activeSource: MetalRateSource =
+    (options.metalType === 'GOLD'
+      ? latestPayload.goldPerGram['999']?.source
+      : latestPayload.silver999PerGram?.source) ?? 'MARKET_SPOT';
+  const latestRaw999 = baseSeries[baseSeries.length - 1].priceInrPerGram999;
+  const domesticBasisRatio =
+    liveSpot999 && latestRaw999 > 0 ? liveSpot999 / latestRaw999 : 1;
+
   const history: PreciousMetalRateDTO[] = baseSeries.map((pt) => {
     const publishedAt = new Date(pt.timestampSec * 1000).toISOString();
     return {
-      id: `market-${options.metalType}-${options.purity}-${pt.timestampSec}`,
+      id: `${activeSource.toLowerCase()}-${options.metalType}-${options.purity}-${pt.timestampSec}`,
       metalType: options.metalType,
       purity: options.purity,
-      price: round2(pt.priceInrPerGram999 * purityFactor * unitFactor),
+      price: round2(
+        pt.priceInrPerGram999 * domesticBasisRatio * purityFactor * unitFactor
+      ),
       currency: 'INR',
       unit,
-      source: 'MARKET_SPOT',
+      source: activeSource,
       rateType: 'BENCHMARK',
       publishedAt,
       fetchedAt: fetchedIso,
       createdAt: fetchedIso,
     };
   });
+
+  // Append exact current live SLN Bullion snapshot as the latest timestamp point if newer
+  if (liveSpot999 && history.length > 0) {
+    const livePublishedIso =
+      (options.metalType === 'GOLD'
+        ? latestPayload.goldPerGram['999']?.publishedAt
+        : latestPayload.silver999PerGram?.publishedAt) ?? fetchedIso;
+    if (
+      new Date(livePublishedIso).getTime() >
+      new Date(history[history.length - 1].publishedAt).getTime()
+    ) {
+      history.push({
+        id: `${activeSource.toLowerCase()}-live-${options.metalType}-${options.purity}`,
+        metalType: options.metalType,
+        purity: options.purity,
+        price: round2(liveSpot999 * purityFactor * unitFactor),
+        currency: 'INR',
+        unit,
+        source: activeSource,
+        rateType: 'BENCHMARK',
+        publishedAt: livePublishedIso,
+        fetchedAt: fetchedIso,
+        createdAt: fetchedIso,
+      });
+    }
+  }
 
   const latest = history[history.length - 1];
   const previous = history[0];
@@ -511,7 +604,7 @@ export async function getPublicMetalRateAnalysis(options: {
     highPrice,
     lowPrice,
     averagePrice,
-    source: 'MARKET_SPOT',
+    source: activeSource,
     rateType: 'BENCHMARK',
     latestPublishedAt: latest.publishedAt,
     previousPublishedAt: previous.publishedAt,

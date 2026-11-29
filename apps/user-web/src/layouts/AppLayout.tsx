@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
   Bell,
+  CandlestickChart,
   Coins,
   ExternalLink,
   Gem,
@@ -36,6 +37,7 @@ const navItems: SidebarNavItem[] = [
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/savings', label: 'Savings', icon: Coins },
   { to: '/gold-silver', label: 'Gold & Silver', icon: Gem },
+  { to: '/stocks', label: 'Stocks', icon: CandlestickChart },
   { href: DIGIGOLD_SIP_URL, label: 'SIP', icon: Repeat, external: true },
   { to: '/profile', label: 'Profile', icon: User },
 ];

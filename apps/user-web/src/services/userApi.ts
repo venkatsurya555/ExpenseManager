@@ -9,6 +9,7 @@ import type {
   ExpenseInput,
   FeedbackDTO,
   FeedbackInput,
+  GrowwTopStocksPayloadDTO,
   LatestMetalRatesPayloadDTO,
   MetalAnalysisPeriod,
   MetalCalculatorInput,
@@ -413,6 +414,16 @@ export const metalRatesApi = {
     const res = await apiClient.post<
       ApiSuccessResponse<MetalPurchaseCalculatorResultDTO>
     >('/public/metal-rates/calculate', input);
+    return res.data.data;
+  },
+};
+
+export const stocksApi = {
+  async getTopGroww(limit = 10, refresh = false) {
+    const res = await apiClient.get<ApiSuccessResponse<GrowwTopStocksPayloadDTO>>(
+      '/public/stocks/top',
+      { params: { limit, ...(refresh ? { refresh: '1' } : {}) } }
+    );
     return res.data.data;
   },
 };

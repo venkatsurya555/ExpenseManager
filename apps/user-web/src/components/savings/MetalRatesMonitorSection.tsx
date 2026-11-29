@@ -391,7 +391,16 @@ export function MetalRatesMonitorSection({
             Gold &amp; Silver Rate Tracking &amp; Analyzer (INR)
           </h2>
           <p className="text-xs text-[#5A6A62] mt-0.5">
-            Live Global Spot (COMEX + USD/INR FX) • Authorized Partner Benchmark: IBJA &amp; Augmont APIs
+            Live Indian Spot:{' '}
+            <a
+              href="https://slnbullion.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#344E41] underline hover:text-[#E94F37]"
+            >
+              SLN Bullion (slnbullion.in)
+            </a>{' '}
+            • Verified Historical Trend: COMEX + USD/INR FX Parity (IST)
           </p>
         </div>
 
@@ -451,7 +460,9 @@ export function MetalRatesMonitorSection({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F0E6]/15 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#7ED957]">
                 {rates?.goldPerGram['999']?.source === 'IBJA'
                   ? 'Authorized IBJA Benchmark • INR / Gram'
-                  : 'Live Market Spot • INR / Gram'}
+                  : rates?.goldPerGram['999']?.source === 'SLN_BULLION'
+                    ? 'SLN Bullion Live Spot • INR / Gram'
+                    : 'Live Market Spot • INR / Gram'}
               </span>
               <h3 className="mt-2 text-xl font-extrabold font-display">
                 GOLD RATE CARD
@@ -465,9 +476,11 @@ export function MetalRatesMonitorSection({
               <p className="font-bold text-white">
                 {rates?.goldPerGram['999']?.source === 'IBJA'
                   ? 'IBJA Active'
-                  : rates?.goldPerGram['999']?.source === 'MARKET_SPOT'
-                    ? 'Live COMEX + FX Spot'
-                    : 'Feed Pending'}
+                  : rates?.goldPerGram['999']?.source === 'SLN_BULLION'
+                    ? 'SLN Bullion Live'
+                    : rates?.goldPerGram['999']?.source === 'MARKET_SPOT'
+                      ? 'Live COMEX + FX Spot'
+                      : 'Feed Pending'}
               </p>
               <p>{formatIstTimestamp(rates?.goldPerGram['999']?.publishedAt)}</p>
             </div>

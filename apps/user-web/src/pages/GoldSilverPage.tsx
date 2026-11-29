@@ -222,7 +222,11 @@ export function GoldSilverPage() {
 
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6B61]">
-                {digi.goldQuote ? 'Verified Partner Rate' : 'Live Market Rate'}
+                {digi.goldQuote
+                  ? 'Verified Partner Rate'
+                  : activeGoldQuote?.source === 'SLN_BULLION'
+                    ? 'SLN Bullion Rate'
+                    : 'Live Market Rate'}
               </p>
               <p className="text-sm font-extrabold text-[#344E41] tabular-nums">
                 {activeGoldQuote?.price
@@ -307,7 +311,11 @@ export function GoldSilverPage() {
 
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6B61]">
-                {digi.silverQuote ? 'Verified Partner Rate' : 'Live Market Rate'}
+                {digi.silverQuote
+                  ? 'Verified Partner Rate'
+                  : activeSilverQuote?.source === 'SLN_BULLION'
+                    ? 'SLN Bullion Rate'
+                    : 'Live Market Rate'}
               </p>
               <p className="text-sm font-extrabold text-[#344E41] tabular-nums">
                 {activeSilverQuote?.price

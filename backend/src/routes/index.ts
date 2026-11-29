@@ -9,6 +9,7 @@ import { feedbackRouter } from './feedbackRoutes.js';
 import { integrationsRouter } from './integrations.routes.js';
 import { notificationRouter } from './notificationRoutes.js';
 import { publicMetalRatesRouter } from './publicMetalRates.routes.js';
+import { publicStocksRouter } from './publicStocks.routes.js';
 import { savingsRouter } from '../savings/savings.routes.js';
 import { userRouter } from './userRoutes.js';
 
@@ -25,4 +26,5 @@ apiRouter.use('/feedback', feedbackRouter);
 apiRouter.use('/savings', savingsRouter);
 apiRouter.use('/integrations', integrationsRouter);
 apiRouter.use('/public/metal-rates', publicMetalRatesRouter);
+apiRouter.use('/public/stocks', publicStocksRouter);
 apiRouter.use('/admin', adminRouter);

@@ -1,4 +1,5 @@
 import type {
+  GrowwTopStocksPayloadDTO,
   SavingsAllocationAmounts,
   SavingsAllocationMode,
   SavingsCategory,
@@ -9,10 +10,12 @@ import type {
   SavingsTransactionStatus,
   SmartSavingsStrategy,
 } from '@expensemanager/shared';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowUpRight,
+  CandlestickChart,
   CheckCircle2,
   Coins,
   ExternalLink,
@@ -55,7 +58,12 @@ import { MetalRatesMonitorSection } from '../components/savings/MetalRatesMonito
 import { SavingsInvestModal } from '../components/ui/SavingsInvestModal';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import { extractApiError, integrationsApi, savingsApi } from '../services/userApi';
+import {
+  extractApiError,
+  integrationsApi,
+  savingsApi,
+  stocksApi,
+} from '../services/userApi';
 import { formatCurrency, getCurrencySymbol } from '../utils/currency';
 
 const CATEGORY_COLORS: Record<SavingsCategory, string> = {
@@ -161,6 +169,19 @@ export function SavingsPage() {
   );
   const [loadingLive, setLoadingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+
+  const growwStocksQuery = useQuery<GrowwTopStocksPayloadDTO | null>({
+    queryKey: ['savings-groww-top10'],
+    queryFn: async () => {
+      try {
+        return await stocksApi.getTopGroww(10);
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 180_000,
+    refetchInterval: 300_000,
+  });
 
   const initialDemoSavings = useMemo(
     () => (isDemoMode ? loadStoredDemoSavingsState(user?.id) : null),
@@ -885,6 +906,14 @@ export function SavingsPage() {
                 Explore DigiGold &amp; Silver
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
+              <Link
+                to="/stocks"
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#F5F0E6] text-[#344E41] px-4 py-2 text-xs font-extrabold hover:bg-white transition shadow-xs"
+              >
+                <CandlestickChart className="h-3.5 w-3.5" />
+                Top 10 Stocks (Groww)
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
               <a
                 href="https://www.digigold.com/sip"
                 target="_blank"
@@ -1599,6 +1628,98 @@ export function SavingsPage() {
         </EditorialCard>
       </div>
 
+
+      {/* Top 10 Stocks to Invest (Groww Top Volume) */}
+      <EditorialCard className="p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#344E41]">
+              Groww Markets • Top Volume Column
+            </p>
+            <h2 className="text-base sm:text-lg font-extrabold font-display text-[#0F1412]">
+              Top 10 Stocks to Invest via Groww
+            </h2>
+            <p className="text-xs text-[#627369]">
+              Live NSE/BSE top-volume equities from Groww. Click Buy on Groww to open any stock directly in the Groww app or website.
+            </p>
+          </div>
+          <Link
+            to="/stocks"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#344E41] px-4 py-2 text-xs font-bold text-[#F5F0E6] hover:bg-[#14452F] transition shrink-0"
+          >
+            <CandlestickChart className="h-3.5 w-3.5 text-[#7ED957]" />
+            Open Full Stocks View
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {growwStocksQuery.data?.stocks?.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-[#F5F0E6] text-[#344E41] uppercase">
+                  <th className="py-2.5 px-3 rounded-l-xl">#</th>
+                  <th className="py-2.5 px-3">Company</th>
+                  <th className="py-2.5 px-3 text-right">Live Price</th>
+                  <th className="py-2.5 px-3 text-right">1D Change</th>
+                  <th className="py-2.5 px-3 text-right rounded-r-xl">Buy</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF3EF]">
+                {growwStocksQuery.data.stocks.slice(0, 10).map((stock) => {
+                  const isUp = stock.dayChange >= 0;
+                  return (
+                    <tr key={stock.isin || stock.searchId}>
+                      <td className="py-2.5 px-3 font-bold text-[#344E41] tabular-nums">
+                        {stock.rank}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <p className="font-bold text-[#0F1412]">
+                          {stock.companyName}
+                        </p>
+                        <p className="text-[11px] font-mono text-[#627369]">
+                          {stock.nseScriptCode || stock.bseScriptCode}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-extrabold tabular-nums text-[#0F1412]">
+                        ₹{stock.ltp.toLocaleString('en-IN', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums">
+                        <span
+                          className={`font-bold ${
+                            isUp ? 'text-[#14452F]' : 'text-[#E94F37]'
+                          }`}
+                        >
+                          {isUp ? '+' : ''}
+                          {stock.dayChangePercent.toFixed(2)}%
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        <a
+                          href={stock.growwBuyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#344E41] px-3 py-1 text-[11px] font-bold text-[#F5F0E6] hover:bg-[#14452F] transition"
+                        >
+                          Buy on Groww
+                          <ExternalLink className="h-3 w-3 text-[#7ED957]" />
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-xs text-[#627369]">
+            Loading live Groww Top 10 stocks...
+          </p>
+        )}
+      </EditorialCard>
 
       {/* Savings Transaction System Ledger */}
       <EditorialCard className="p-6 space-y-4">
