@@ -33,11 +33,6 @@ import {
 } from 'recharts';
 import { AnimatedNumber } from '../ds/AnimatedNumber';
 import { EditorialCard } from '../ds/MotionPrimitives';
-import {
-  buildDemoLatestMetalRates,
-  buildDemoMetalAnalysis,
-  calculateDemoMetalEstimate,
-} from '../../data/demoData';
 import { metalRatesApi } from '../../services/userApi';
 
 const PERIOD_OPTIONS: Array<{ value: MetalAnalysisPeriod; label: string }> = [
@@ -131,8 +126,71 @@ export function MetalRatesMonitorSection({
   const ratesQuery = useQuery<LatestMetalRatesPayloadDTO>({
     queryKey: ['savings-metal-rates-latest', isDemoMode],
     queryFn: async () => {
-      if (isDemoMode) return buildDemoLatestMetalRates();
-      return metalRatesApi.getLatest();
+      const emptyFallback = (): LatestMetalRatesPayloadDTO => {
+        const emptyIbja = {
+          source: 'IBJA' as const,
+          displayName: 'IBJA Gold & Silver Benchmark Rates',
+          configured: false,
+          status: 'ONBOARDING_REQUIRED' as const,
+          isStale: true,
+          scheduleDescription: 'Morning (12:00 PM IST) & Evening (5:30 PM IST)',
+          documentationUrl: 'https://www.indiagoldratesapi.com/Documentation.aspx',
+          requiredEnvVars: ['IBJA_API_TOKEN', 'IBJA_API_BASE_URL'],
+        };
+        const emptyAugmont = {
+          source: 'AUGMONT' as const,
+          displayName: 'Augmont Bullion Live Feed',
+          configured: false,
+          status: 'ONBOARDING_REQUIRED' as const,
+          isStale: true,
+          scheduleDescription: 'Real-time buy/sell rates',
+          documentationUrl: 'https://business.augmont.com/',
+          requiredEnvVars: ['AUGMONT_API_KEY', 'AUGMONT_API_SECRET', 'AUGMONT_BASE_URL'],
+        };
+        return {
+          currency: 'INR',
+          timezone: 'Asia/Kolkata',
+          goldPerGram: {},
+          silver999PerGram: null,
+          silver999PerKg: null,
+          comparison: {
+            gold24k: {
+              benchmark: null,
+              providerBuy: null,
+              providerSell: null,
+              gstPercent: 3,
+              spreadInr: null,
+            },
+            silver999PerGram: {
+              benchmark: null,
+              providerBuy: null,
+              providerSell: null,
+              gstPercent: 3,
+              spreadInr: null,
+            },
+          },
+          feeds: {
+            ibja: emptyIbja,
+            augmont: emptyAugmont,
+          },
+          cache: {
+            cachedAt: new Date().toISOString(),
+            ttlSeconds: 300,
+            isStale: true,
+            staleReason:
+              'Awaiting authorized backend IBJA / Augmont API configuration.',
+          },
+        };
+      };
+
+      if (isDemoMode) {
+        return emptyFallback();
+      }
+      try {
+        return await metalRatesApi.getLatest();
+      } catch {
+        return emptyFallback();
+      }
     },
     refetchInterval: 300_000, // Automatic refresh from backend cache every 5 mins
     staleTime: 60_000,
@@ -147,18 +205,37 @@ export function MetalRatesMonitorSection({
       selectedPeriod,
     ],
     queryFn: async () => {
-      if (isDemoMode) {
-        return buildDemoMetalAnalysis(
+      const emptyAnalysis: MetalPriceAnalysisDTO = {
+        metalType: selectedAsset.metalType,
+        purity: selectedAsset.purity,
+        unit: 'GRAM',
+        period: selectedPeriod,
+        timezone: 'Asia/Kolkata',
+        dataAvailable: false,
+        currentPrice: null,
+        previousPrice: null,
+        absoluteChange: null,
+        percentChange: null,
+        direction: 'UNAVAILABLE',
+        highPrice: null,
+        lowPrice: null,
+        averagePrice: null,
+        source: null,
+        rateType: null,
+        latestPublishedAt: null,
+        previousPublishedAt: null,
+        history: [],
+      };
+      if (isDemoMode) return emptyAnalysis;
+      try {
+        return await metalRatesApi.getAnalysis(
           selectedAsset.metalType,
           selectedAsset.purity,
           selectedPeriod
         );
+      } catch {
+        return emptyAnalysis;
       }
-      return metalRatesApi.getAnalysis(
-        selectedAsset.metalType,
-        selectedAsset.purity,
-        selectedPeriod
-      );
     },
     staleTime: 60_000,
   });
@@ -177,19 +254,36 @@ export function MetalRatesMonitorSection({
     ],
     enabled: calcNumericAmount > 0,
     queryFn: async () => {
-      if (isDemoMode) {
-        return calculateDemoMetalEstimate(
-          calcNumericAmount,
-          calcMetal,
-          effectiveCalcPurity
-        );
-      }
-      return metalRatesApi.calculate({
+      const emptyEstimate: MetalPurchaseCalculatorResultDTO = {
         amountInr: Math.round(calcNumericAmount * 100) / 100,
         metalType: calcMetal,
         purity: effectiveCalcPurity,
-        preferredRateType: 'BENCHMARK',
-      });
+        rateSource: null,
+        rateType: null,
+        applicablePricePerGram: null,
+        estimatedQuantityGrams: null,
+        gstPercent: 3,
+        gstAmountInr: 0,
+        additionalChargesInr: 0,
+        netMetalInvestmentInr: Math.round(calcNumericAmount * 100) / 100,
+        estimatedTotalPayableInr: Math.round(calcNumericAmount * 100) / 100,
+        isEstimate: true,
+        dataAvailable: false,
+        quoteTimestamp: null,
+        disclaimer:
+          'Authentic provider rates unavailable until IBJA or Augmont backend credentials are configured.',
+      };
+      if (isDemoMode) return emptyEstimate;
+      try {
+        return await metalRatesApi.calculate({
+          amountInr: Math.round(calcNumericAmount * 100) / 100,
+          metalType: calcMetal,
+          purity: effectiveCalcPurity,
+          preferredRateType: 'BENCHMARK',
+        });
+      } catch {
+        return emptyEstimate;
+      }
     },
     staleTime: 30_000,
   });

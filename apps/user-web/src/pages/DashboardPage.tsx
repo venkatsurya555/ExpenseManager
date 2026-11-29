@@ -361,7 +361,7 @@ export function DashboardPage() {
             {currentMonthExpenses.length === 0 ? (
               <OrganicEmptyState
                 title="No transactions yet"
-                description="Tap Add to log your first expense."
+                description="No transactions yet. Add your first expense to start tracking."
               />
             ) : (
               <div className="divide-y divide-[#EDF2EE]">
@@ -528,32 +528,39 @@ export function DashboardPage() {
             </h2>
             <p className="text-xs text-[#627369] mb-4">4-month history</p>
             <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" />
-                  <XAxis
-                    dataKey="month"
-                    interval={0}
-                    tick={{ fontSize: 11, fill: '#627369' }}
-                  />
-                  <YAxis
-                    width={38}
-                    tickFormatter={(v: number) =>
-                      v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)
-                    }
-                    tick={{ fontSize: 11, fill: '#627369' }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: '#DCE5DF',
-                      borderRadius: '16px',
-                    }}
-                    formatter={(value: number) => formatCurrency(value, currency)}
-                  />
-                  <Bar dataKey="spent" fill="#14452F" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {expenses.length === 0 ? (
+                <OrganicEmptyState
+                  title="Your insights will appear here"
+                  description="Your insights will appear here once you start tracking expenses."
+                />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyTrendData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" />
+                    <XAxis
+                      dataKey="month"
+                      interval={0}
+                      tick={{ fontSize: 11, fill: '#627369' }}
+                    />
+                    <YAxis
+                      width={38}
+                      tickFormatter={(v: number) =>
+                        v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)
+                      }
+                      tick={{ fontSize: 11, fill: '#627369' }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#DCE5DF',
+                        borderRadius: '16px',
+                      }}
+                      formatter={(value: number) => formatCurrency(value, currency)}
+                    />
+                    <Bar dataKey="spent" fill="#14452F" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </EditorialCard>
         </StaggerItem>

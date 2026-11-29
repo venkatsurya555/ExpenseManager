@@ -37,4 +37,9 @@ export const env = {
   ibjaApiToken: process.env.IBJA_API_TOKEN || '',
   ibjaApiBaseUrl: process.env.IBJA_API_BASE_URL || '',
   metalRatesCacheTtlSeconds: Number(process.env.METAL_RATES_CACHE_TTL_SECONDS) || 300,
+  // DigiGold Partner Integration Placeholders (Server-side only)
+  digigoldApiKey: process.env.DIGIGOLD_API_KEY || '',
+  digigoldApiSecret: process.env.DIGIGOLD_API_SECRET || '',
+  digigoldBaseUrl: process.env.DIGIGOLD_BASE_URL || '',
+  digigoldWebhookSecret: process.env.DIGIGOLD_WEBHOOK_SECRET || '',
 } as const;

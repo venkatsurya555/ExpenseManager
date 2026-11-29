@@ -45,7 +45,13 @@ export interface ActivityLogItem {
   id: string;
   adminName: string;
   action: string;
-  targetType: 'USER' | 'CATEGORY' | 'NOTIFICATION' | 'FEEDBACK' | 'SYSTEM';
+  targetType:
+    | 'USER'
+    | 'CATEGORY'
+    | 'NOTIFICATION'
+    | 'FEEDBACK'
+    | 'SYSTEM'
+    | 'SAVINGS';
   details: string;
   createdAt: string;
 }

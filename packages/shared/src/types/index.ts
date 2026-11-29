@@ -54,6 +54,7 @@ export interface UserProfile {
   status: UserStatus;
   preferredCurrency: CurrencyCode;
   monthlyReminderEnabled: boolean;
+  onboardingCompleted?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -93,9 +94,29 @@ export interface BudgetDTO {
   currency: CurrencyCode;
   totalLimit: number;
   categoryLimits: Array<{ categoryId: string; limit: number }>;
+  totalAllocated?: number;
+  unallocatedAmount?: number;
   alertsSent: BudgetAlertLevel[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DigiGoldIntegrationStatusDTO {
+  provider: 'DIGIGOLD';
+  configured: boolean;
+  status: 'ACTIVE' | 'ONBOARDING_REQUIRED';
+  buyGoldUrl: string;
+  buySilverUrl: string;
+  sipUrl: string;
+  mainUrl: string;
+  jewellersProgramUrl: string;
+  goldQuote: PreciousMetalRateDTO | null;
+  silverQuote: PreciousMetalRateDTO | null;
+  taxPercent: number | null;
+  lastUpdatedAt: string | null;
+  onboardingChecklist: string[];
+  requiredEnvVars: string[];
+  disclaimer: string;
 }
 
 export interface FeedbackDTO {

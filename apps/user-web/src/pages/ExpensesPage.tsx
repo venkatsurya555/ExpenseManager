@@ -264,8 +264,16 @@ export function ExpensesPage() {
       {grouped.length === 0 ? (
         <EditorialCard className="p-4">
           <OrganicEmptyState
-            title="No matching transactions"
-            description="Try clearing your active filters or record a new expense."
+            title={
+              expenses.length === 0
+                ? 'No transactions yet'
+                : 'No matching transactions'
+            }
+            description={
+              expenses.length === 0
+                ? 'No transactions yet. Add your first expense to start tracking.'
+                : 'Try clearing your active filters or record a new expense.'
+            }
             action={
               <button
                 type="button"

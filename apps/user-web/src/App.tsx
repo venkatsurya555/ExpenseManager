@@ -9,8 +9,10 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ExpensesPage } from './pages/ExpensesPage';
+import { GoldSilverPage } from './pages/GoldSilverPage';
 import { LandingPage } from './pages/LandingPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { OnboardingPage } from './pages/OnboardingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SavingsPage } from './pages/SavingsPage';
 import { SupportPage } from './pages/SupportPage';
@@ -42,11 +44,13 @@ export function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
               <Route element={<ProtectedRoute />}>
+                <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route element={<AppLayout />}>
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/expenses" element={<ExpensesPage />} />
                   <Route path="/budgets" element={<BudgetsPage />} />
                   <Route path="/savings" element={<SavingsPage />} />
+                  <Route path="/gold-silver" element={<GoldSilverPage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/support" element={<SupportPage />} />

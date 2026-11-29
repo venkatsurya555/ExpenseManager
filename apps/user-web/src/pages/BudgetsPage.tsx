@@ -1,9 +1,21 @@
-import { budgetInputSchema, type BudgetInput } from '@expensemanager/shared';
+import {
+  budgetInputSchema,
+  type BudgetInput,
+  type CategoryDTO,
+} from '@expensemanager/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, PiggyBank } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  PiggyBank,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { CategoryTransactionsModal } from '../components/budgets/CategoryTransactionsModal';
 import { AnimatedNumber } from '../components/ds/AnimatedNumber';
 import { CategoryIconBadge } from '../components/ds/CategoryIcon';
 import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives';
@@ -11,7 +23,12 @@ import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
 import { WalletIllustration } from '../components/ds/WalletIllustration';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import { formatCurrency, getCurrencySymbol } from '../utils/currency';
+import {
+  formatCurrency,
+  fromCents,
+  getCurrencySymbol,
+  toCents,
+} from '../utils/currency';
 
 export function BudgetsPage() {
   const { user } = useAuth();
@@ -25,6 +42,8 @@ export function BudgetsPage() {
     remainingBalance,
     utilizationPercent,
     saveBudget,
+    addCustomCategory,
+    removeCategory,
   } = useFinance();
 
   const currency = user?.preferredCurrency ?? 'INR';
@@ -33,6 +52,12 @@ export function BudgetsPage() {
   const currentYear = now.getFullYear();
 
   const [savedNotice, setSavedNotice] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryDTO | null>(
+    null
+  );
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [addingCat, setAddingCat] = useState(false);
 
   const activeCategories = categories.filter((c) => c.isActive);
 
@@ -40,6 +65,7 @@ export function BudgetsPage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<BudgetInput>({
     resolver: zodResolver(budgetInputSchema),
@@ -68,16 +94,81 @@ export function BudgetsPage() {
             ?.limit ?? 0,
       })),
     });
-  }, [currentBudget, standardMonthlyLimit, currentMonth, currentYear, reset]);
+  }, [
+    currentBudget,
+    standardMonthlyLimit,
+    currentMonth,
+    currentYear,
+    categories.length,
+    reset,
+  ]);
+
+  const watchedTotalLimit = Number(watch('totalLimit')) || 0;
+  const watchedLimits = watch('categoryLimits') ?? [];
+  const totalAllocated = useMemo(
+    () =>
+      fromCents(
+        watchedLimits.reduce(
+          (sum, item) => sum + (Number(item?.limit) > 0 ? toCents(Number(item.limit)) : 0),
+          0
+        )
+      ),
+    [watchedLimits]
+  );
+  const unallocatedBalance = fromCents(
+    toCents(watchedTotalLimit) - toCents(totalAllocated)
+  );
+  const allocationExceedsLimit = totalAllocated > watchedTotalLimit;
 
   const onSubmit = async (data: BudgetInput) => {
-    const cleaned: BudgetInput = {
-      ...data,
-      categoryLimits: data.categoryLimits.filter((cl) => cl.limit > 0),
-    };
-    await saveBudget(cleaned);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
+    setFormError(null);
+    const cleanedLimits = data.categoryLimits
+      .map((cl) => ({
+        categoryId: cl.categoryId,
+        limit: Number.isFinite(cl.limit) && cl.limit > 0 ? cl.limit : 0,
+      }))
+      .filter((cl) => cl.limit > 0);
+    const allocatedSum = fromCents(
+      cleanedLimits.reduce((s, cl) => s + toCents(cl.limit), 0)
+    );
+    if (allocatedSum > data.totalLimit) {
+      setFormError(
+        'Total category allocations cannot exceed your monthly spending limit.'
+      );
+      return;
+    }
+    try {
+      await saveBudget({
+        ...data,
+        categoryLimits: cleanedLimits,
+      });
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 3000);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to save monthly budget'
+      );
+    }
+  };
+
+  const handleAddCategory = async () => {
+    const trimmed = newCategoryName.trim();
+    if (trimmed.length < 2) {
+      setFormError('Enter at least 2 characters for the custom category.');
+      return;
+    }
+    setFormError(null);
+    try {
+      setAddingCat(true);
+      await addCustomCategory({ name: trimmed, color: '#344E41' });
+      setNewCategoryName('');
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to add category'
+      );
+    } finally {
+      setAddingCat(false);
+    }
   };
 
   const categoryStats = useMemo(() => {
@@ -227,22 +318,53 @@ export function BudgetsPage() {
             )}
           </div>
 
-          <div className="max-w-sm">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
-              Total Monthly Spending Limit ({getCurrencySymbol(currency)})
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              {...register('totalLimit', { valueAsNumber: true })}
-              className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-4 py-2.5 text-sm font-bold tabular-nums text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
-            />
-            {errors.totalLimit && (
-              <p className="mt-1 text-xs text-[#E94F37]">
-                {errors.totalLimit.message}
-              </p>
-            )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
+                Total Monthly Spending Limit ({getCurrencySymbol(currency)})
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                {...register('totalLimit', { valueAsNumber: true })}
+                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-4 py-2.5 text-sm font-bold tabular-nums text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
+              />
+              {errors.totalLimit && (
+                <p className="mt-1 text-xs text-[#E94F37]">
+                  {errors.totalLimit.message}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl bg-[#F5F0E6]/75 border border-[#344E41]/15 px-4 py-2.5 flex items-center justify-between gap-4 text-xs">
+              <div>
+                <p className="text-[#344E41]/75 font-semibold">Allocated</p>
+                <p className="font-extrabold text-[#1D2D24] tabular-nums">
+                  {formatCurrency(totalAllocated, currency)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[#344E41]/75 font-semibold">Unallocated</p>
+                <p
+                  className={`font-extrabold tabular-nums ${
+                    allocationExceedsLimit ? 'text-[#E94F37]' : 'text-[#344E41]'
+                  }`}
+                >
+                  {formatCurrency(unallocatedBalance, currency)}
+                </p>
+              </div>
+            </div>
           </div>
+
+          {formError && (
+            <div className="rounded-2xl border border-[#E94F37]/40 bg-[#FDF3F1] px-4 py-2.5 text-xs font-semibold text-[#C93B25]">
+              {formError}
+            </div>
+          )}
+
+          <p className="text-xs text-[#627369]">
+            Click any category card below to inspect its transaction history inside a popup on this page.
+          </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeCategories.map((cat, index) => {
@@ -259,11 +381,20 @@ export function BudgetsPage() {
               return (
                 <motion.div
                   key={cat.id}
+                  role="button"
+                  tabIndex={0}
                   whileHover={{ y: -2 }}
-                  className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                  onClick={() => setSelectedCategory(cat)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedCategory(cat);
+                    }
+                  }}
+                  className={`rounded-2xl border p-4 space-y-3 transition-all cursor-pointer text-left ${
                     isOver
-                      ? 'border-[#E94F37]/60 bg-[#FDF3F1]/40'
-                      : 'border-[#E3EAE5] bg-[#F4F7F5]/60'
+                      ? 'border-[#E94F37]/60 bg-[#FDF3F1]/40 hover:shadow-md'
+                      : 'border-[#E3EAE5] bg-[#F4F7F5]/60 hover:border-[#344E41]/45 hover:bg-white hover:shadow-md'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -274,17 +405,35 @@ export function BudgetsPage() {
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#0F1412] truncate">
-                          {cat.name}
+                        <p className="text-sm font-bold text-[#0F1412] truncate flex items-center gap-1">
+                          <span>{cat.name}</span>
+                          <ChevronRight className="h-3.5 w-3.5 text-[#344E41]/55 shrink-0" />
                         </p>
-                        <p className="text-[11px] text-[#627369]">
-                          {txCount} {txCount === 1 ? 'transaction' : 'transactions'} so far
-                        </p>
+                        {txCount > 0 && (
+                          <p className="text-[11px] font-medium text-[#344E41]">
+                            {txCount} {txCount === 1 ? 'transaction' : 'transactions'}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    <span className="text-xs font-bold tabular-nums text-[#14452F] shrink-0">
-                      {formatCurrency(spent, currency)}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-xs font-bold tabular-nums text-[#14452F]">
+                        {formatCurrency(spent, currency)}
+                      </span>
+                      {activeCategories.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label={`Remove ${cat.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void removeCategory(cat.id);
+                          }}
+                          className="p-1 rounded-lg text-[#627369] hover:text-[#E94F37] hover:bg-[#FDF3F1]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <input
@@ -296,8 +445,11 @@ export function BudgetsPage() {
                     type="number"
                     step="0.01"
                     min="0"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
                     {...register(`categoryLimits.${index}.limit`, {
-                      valueAsNumber: true,
+                      setValueAs: (v) =>
+                        v === '' || Number.isNaN(Number(v)) ? 0 : Number(v),
                     })}
                     className="w-full rounded-xl border border-[#DCE5DF] bg-white px-3 py-2 text-sm tabular-nums text-[#0F1412] focus:border-[#14452F] focus:outline-none"
                     placeholder="0"
@@ -337,18 +489,54 @@ export function BudgetsPage() {
             })}
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EDF2EE]">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                placeholder="New custom category..."
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                className="rounded-xl border border-[#DCE5DF] bg-[#F4F7F5] px-3 py-2 text-xs text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={addingCat}
+                onClick={() => void handleAddCategory()}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#344E41] px-3 py-2 text-xs font-bold text-[#344E41] hover:bg-[#344E41] hover:text-white transition"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {addingCat ? 'Adding...' : 'Add Category'}
+              </button>
+            </div>
+
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               type="submit"
-              className="rounded-full bg-[#0F1412] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] transition-colors shadow-xs"
+              disabled={allocationExceedsLimit}
+              className="rounded-full bg-[#0F1412] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] disabled:opacity-45 disabled:cursor-not-allowed transition-colors shadow-xs"
             >
               Save Monthly Budget
             </motion.button>
           </div>
         </form>
       </EditorialCard>
+
+      <CategoryTransactionsModal
+        category={selectedCategory}
+        expenses={expenses}
+        allocatedAmount={
+          selectedCategory
+            ? (currentBudget?.categoryLimits.find(
+                (cl) => cl.categoryId === selectedCategory.id
+              )?.limit ?? 0)
+            : 0
+        }
+        currency={currency}
+        month={currentMonth}
+        year={currentYear}
+        onClose={() => setSelectedCategory(null)}
+      />
 
       {/* Budget History */}
       <EditorialCard className="p-6">

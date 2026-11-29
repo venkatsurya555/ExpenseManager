@@ -16,22 +16,23 @@ import {
   CheckCircle2,
   Coins,
   ExternalLink,
+  Gem,
   Info,
   Landmark,
   Lock,
+  Repeat,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Area,
   AreaChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -54,17 +55,7 @@ import { MetalRatesMonitorSection } from '../components/savings/MetalRatesMonito
 import { SavingsInvestModal } from '../components/ui/SavingsInvestModal';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import {
-  DEMO_METAL_PRICE_TRENDS,
-  DEMO_SANDBOX_QUOTES,
-  DEMO_SAVINGS_TRANSACTIONS,
-  DEMO_STOCK_HOLDINGS,
-} from '../data/demoData';
-import {
-  extractApiError,
-  integrationsApi,
-  savingsApi,
-} from '../services/userApi';
+import { extractApiError, integrationsApi, savingsApi } from '../services/userApi';
 import { formatCurrency, getCurrencySymbol } from '../utils/currency';
 
 const CATEGORY_COLORS: Record<SavingsCategory, string> = {
@@ -119,7 +110,7 @@ function computeLocalSmartSplit(
   };
 }
 
-const DEMO_SAVINGS_STORAGE_KEY = 'em_demo_savings_state_v1';
+const DEMO_SAVINGS_STORAGE_PREFIX = 'em_demo_savings_v2_';
 
 interface StoredDemoSavingsState {
   demoIncome: number;
@@ -130,19 +121,25 @@ interface StoredDemoSavingsState {
   demoBrokerConnected: boolean;
 }
 
-function loadStoredDemoSavingsState(): StoredDemoSavingsState | null {
+function getDemoSavingsKey(userId?: string | null): string {
+  return `${DEMO_SAVINGS_STORAGE_PREFIX}${userId ?? 'guest'}`;
+}
+
+function loadStoredDemoSavingsState(
+  userId?: string | null
+): StoredDemoSavingsState | null {
   try {
-    const raw = localStorage.getItem(DEMO_SAVINGS_STORAGE_KEY);
+    const raw = localStorage.getItem(getDemoSavingsKey(userId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredDemoSavingsState>;
     if (!parsed.allocations || !Array.isArray(parsed.demoTxs)) return null;
     return {
-      demoIncome: typeof parsed.demoIncome === 'number' ? parsed.demoIncome : 30000,
+      demoIncome: typeof parsed.demoIncome === 'number' ? parsed.demoIncome : 0,
       allocations: parsed.allocations,
-      allocMode: parsed.allocMode ?? 'SMART_SUGGESTED',
+      allocMode: parsed.allocMode ?? 'MANUAL',
       smartStrategy: parsed.smartStrategy ?? 'BALANCED',
       demoTxs: parsed.demoTxs,
-      demoBrokerConnected: parsed.demoBrokerConnected ?? true,
+      demoBrokerConnected: parsed.demoBrokerConnected ?? false,
     };
   } catch {
     return null;
@@ -166,38 +163,64 @@ export function SavingsPage() {
   const [liveError, setLiveError] = useState<string | null>(null);
 
   const initialDemoSavings = useMemo(
-    () => (isDemoMode ? loadStoredDemoSavingsState() : null),
-    [isDemoMode]
+    () => (isDemoMode ? loadStoredDemoSavingsState(user?.id) : null),
+    [isDemoMode, user?.id]
   );
 
-  // Demo sandbox state (strictly isolated from live mode & persisted locally across reloads)
+  // Zero fake/preloaded data for fresh users; persisted strictly per user
   const [demoIncome, setDemoIncome] = useState(
-    () => initialDemoSavings?.demoIncome ?? 30000
+    () => initialDemoSavings?.demoIncome ?? 0
   );
   const [demoTxs, setDemoTxs] = useState<SavingsTransactionDTO[]>(
-    () => initialDemoSavings?.demoTxs ?? DEMO_SAVINGS_TRANSACTIONS
+    () => initialDemoSavings?.demoTxs ?? []
   );
   const [demoBrokerConnected, setDemoBrokerConnected] = useState(
-    () => initialDemoSavings?.demoBrokerConnected ?? true
+    () => initialDemoSavings?.demoBrokerConnected ?? false
   );
 
   // Allocation controls state
   const [monthlyIncomeInput, setMonthlyIncomeInput] = useState(
-    () => String(initialDemoSavings?.demoIncome ?? 30000)
+    () => (initialDemoSavings?.demoIncome ? String(initialDemoSavings.demoIncome) : '')
   );
-  const [allocations, setAllocations] = useState<SavingsAllocationAmounts>(() =>
-    initialDemoSavings?.allocations ??
-    computeLocalSmartSplit(Math.max(0, remainingBalance), 'BALANCED')
+  const [allocations, setAllocations] = useState<SavingsAllocationAmounts>(
+    () =>
+      initialDemoSavings?.allocations ?? {
+        JAR_GOLD: 0,
+        GOLD: 0,
+        SILVER: 0,
+        STOCKS: 0,
+      }
   );
   const [allocMode, setAllocMode] = useState<SavingsAllocationMode>(
-    () => initialDemoSavings?.allocMode ?? 'SMART_SUGGESTED'
+    () => initialDemoSavings?.allocMode ?? 'MANUAL'
   );
   const [smartStrategy, setSmartStrategy] = useState<SmartSavingsStrategy>(
     () => initialDemoSavings?.smartStrategy ?? 'BALANCED'
   );
+  const [hydratedSavingsKey, setHydratedSavingsKey] = useState(() =>
+    getDemoSavingsKey(user?.id)
+  );
 
   useEffect(() => {
     if (!isDemoMode) return;
+    const key = getDemoSavingsKey(user?.id);
+    const loaded = loadStoredDemoSavingsState(user?.id);
+    setDemoIncome(loaded?.demoIncome ?? 0);
+    setDemoTxs(loaded?.demoTxs ?? []);
+    setDemoBrokerConnected(loaded?.demoBrokerConnected ?? false);
+    setMonthlyIncomeInput(loaded?.demoIncome ? String(loaded.demoIncome) : '');
+    setAllocations(
+      loaded?.allocations ?? { JAR_GOLD: 0, GOLD: 0, SILVER: 0, STOCKS: 0 }
+    );
+    setAllocMode(loaded?.allocMode ?? 'MANUAL');
+    setSmartStrategy(loaded?.smartStrategy ?? 'BALANCED');
+    setHydratedSavingsKey(key);
+  }, [isDemoMode, user?.id]);
+
+  useEffect(() => {
+    if (!isDemoMode || !user?.id) return;
+    const key = getDemoSavingsKey(user.id);
+    if (hydratedSavingsKey !== key) return;
     try {
       const payload: StoredDemoSavingsState = {
         demoIncome,
@@ -207,12 +230,14 @@ export function SavingsPage() {
         demoTxs,
         demoBrokerConnected,
       };
-      localStorage.setItem(DEMO_SAVINGS_STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(key, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
   }, [
     isDemoMode,
+    user?.id,
+    hydratedSavingsKey,
     demoIncome,
     allocations,
     allocMode,
@@ -261,9 +286,8 @@ export function SavingsPage() {
     void loadLiveDashboard();
   }, [loadLiveDashboard]);
 
-  // Keep demo initial smart split synced when budget/expenses change cleanly if unsaved
   const effectiveMonthlyBudget = isDemoMode
-    ? (currentBudget?.totalLimit ?? 25000)
+    ? (currentBudget?.totalLimit ?? 0)
     : (liveDashboard?.monthlyBudget ?? currentBudget?.totalLimit ?? 0);
   const effectiveExpenses = isDemoMode
     ? currentMonthSpent
@@ -271,8 +295,20 @@ export function SavingsPage() {
   const effectiveUnspent = isDemoMode
     ? Math.max(0, remainingBalance)
     : (liveDashboard?.unspentBudget ?? Math.max(0, remainingBalance));
+  const budgetAllocatedTotal = useMemo(
+    () =>
+      currentBudget?.totalAllocated ??
+      (currentBudget?.categoryLimits.reduce((s, c) => s + c.limit, 0) ?? 0),
+    [currentBudget]
+  );
+  const budgetUnallocatedTotal = useMemo(
+    () =>
+      currentBudget?.unallocatedAmount ??
+      Math.max(0, effectiveMonthlyBudget - budgetAllocatedTotal),
+    [currentBudget, effectiveMonthlyBudget, budgetAllocatedTotal]
+  );
 
-  // Providers list (Live uses real backend onboarding state; Demo uses labeled Sandbox state)
+  // Providers list (honest ONBOARDING_REQUIRED status until official merchant credentials exist)
   const providersList: SavingsProviderStatusDTO[] = useMemo(() => {
     if (!isDemoMode && liveDashboard) {
       return liveDashboard.providers;
@@ -283,9 +319,9 @@ export function SavingsPage() {
         category: 'JAR_GOLD',
         displayName: 'Jar — Digital Gold Savings',
         regulatoryType: 'UNREGULATED_DIGITAL_METAL',
-        integrationState: 'CONNECTED',
-        requiresCommercialOnboarding: false,
-        supportsSell: true,
+        integrationState: 'ONBOARDING_REQUIRED',
+        requiresCommercialOnboarding: true,
+        supportsSell: false,
         onboardingChecklist: [
           'Commercial partnership agreement with Jar Partner Team',
           'JAR_API_KEY, JAR_API_SECRET, JAR_BASE_URL configured on server',
@@ -294,16 +330,15 @@ export function SavingsPage() {
         externalActionUrl: 'https://www.myjar.app/',
         externalActionLabel: 'Open Official Jar App',
         legalDisclaimer:
-          'Demo Paper Mode: Illustrative Jar digital gold price. Digital gold is a non-SEBI regulated bullion savings product backed by vaulted 24K gold.',
+          'Jar official partner API credentials required for direct in-app purchases. No simulated transactions are executed.',
         liveQuote: {
-          pricePerUnit: DEMO_SANDBOX_QUOTES.JAR_GOLD_INR_PER_GRAM,
+          pricePerUnit: 0,
           unitLabel: 'INR / gram',
           purity: '24K 99.5% Gold',
-          source: 'PROVIDER_API',
+          source: 'UNAVAILABLE',
         },
         userConnection: {
-          isConnected: true,
-          accountLabel: 'Demo Paper Sandbox',
+          isConnected: false,
         },
       },
       {
@@ -311,9 +346,9 @@ export function SavingsPage() {
         category: 'GOLD',
         displayName: 'Augmont — 24K Digital Gold',
         regulatoryType: 'UNREGULATED_DIGITAL_METAL',
-        integrationState: 'CONNECTED',
-        requiresCommercialOnboarding: false,
-        supportsSell: true,
+        integrationState: 'ONBOARDING_REQUIRED',
+        requiresCommercialOnboarding: true,
+        supportsSell: false,
         onboardingChecklist: [
           'Complete KYB onboarding with Augmont Bullion Partner API',
           'AUGMONT_API_KEY, AUGMONT_API_SECRET, AUGMONT_BASE_URL configured',
@@ -323,19 +358,18 @@ export function SavingsPage() {
           'AUGMONT_API_SECRET',
           'AUGMONT_BASE_URL',
         ],
-        externalActionUrl: 'https://www.augmont.com/',
-        externalActionLabel: 'Augmont Partner Info',
+        externalActionUrl: 'https://www.digigold.com/buygold',
+        externalActionLabel: 'Buy Gold on DigiGold',
         legalDisclaimer:
-          'Demo Paper Mode: Illustrative Augmont 24K bullion spot price. Bullion products differ from SEBI-regulated equity securities.',
+          'Official bullion partner credentials required. You can use DigiGold directly via https://www.digigold.com/buygold.',
         liveQuote: {
-          pricePerUnit: DEMO_SANDBOX_QUOTES.AUGMONT_GOLD_INR_PER_GRAM,
+          pricePerUnit: 0,
           unitLabel: 'INR / gram',
           purity: '24K 999 Purity Gold',
-          source: 'PROVIDER_API',
+          source: 'UNAVAILABLE',
         },
         userConnection: {
-          isConnected: true,
-          accountLabel: 'Demo Paper Sandbox',
+          isConnected: false,
         },
       },
       {
@@ -343,9 +377,9 @@ export function SavingsPage() {
         category: 'SILVER',
         displayName: 'Augmont — 999 Fine Silver',
         regulatoryType: 'UNREGULATED_DIGITAL_METAL',
-        integrationState: 'CONNECTED',
-        requiresCommercialOnboarding: false,
-        supportsSell: true,
+        integrationState: 'ONBOARDING_REQUIRED',
+        requiresCommercialOnboarding: true,
+        supportsSell: false,
         onboardingChecklist: [
           'Activate Silver SKU under Augmont Business API agreement',
         ],
@@ -354,19 +388,18 @@ export function SavingsPage() {
           'AUGMONT_API_SECRET',
           'AUGMONT_BASE_URL',
         ],
-        externalActionUrl: 'https://www.augmont.com/',
-        externalActionLabel: 'Augmont Partner Info',
+        externalActionUrl: 'https://www.digigold.com/buysilver',
+        externalActionLabel: 'Buy Silver on DigiGold',
         legalDisclaimer:
-          'Demo Paper Mode: Illustrative Augmont 999 Fine Silver price. Bullion investments carry spot price volatility.',
+          'Official bullion partner credentials required. You can buy silver via DigiGold at https://www.digigold.com/buysilver.',
         liveQuote: {
-          pricePerUnit: DEMO_SANDBOX_QUOTES.AUGMONT_SILVER_INR_PER_GRAM,
+          pricePerUnit: 0,
           unitLabel: 'INR / gram',
           purity: '999 Fine Silver',
-          source: 'PROVIDER_API',
+          source: 'UNAVAILABLE',
         },
         userConnection: {
-          isConnected: true,
-          accountLabel: 'Demo Paper Sandbox',
+          isConnected: false,
         },
       },
       {
@@ -374,9 +407,9 @@ export function SavingsPage() {
         category: 'STOCKS',
         displayName: 'Stocks & ETFs — Zerodha Kite Connect',
         regulatoryType: 'SEBI_REGULATED_BROKER',
-        integrationState: demoBrokerConnected ? 'CONNECTED' : 'DISCONNECTED',
-        requiresCommercialOnboarding: false,
-        supportsSell: demoBrokerConnected,
+        integrationState: demoBrokerConnected ? 'CONNECTED' : 'ONBOARDING_REQUIRED',
+        requiresCommercialOnboarding: true,
+        supportsSell: false,
         onboardingChecklist: [
           'Register Kite Connect app at developers.kite.trade',
           'Authenticate users exclusively via official OAuth (never store password/OTP/TOTP)',
@@ -389,15 +422,14 @@ export function SavingsPage() {
         externalActionUrl: 'https://kite.trade/docs/connect/v3/',
         externalActionLabel: 'Kite Connect Docs',
         legalDisclaimer:
-          'Demo Paper Mode: Equity/ETF investments via SEBI-registered brokers carry market risk. Passwords, OTPs, and TOTP secrets are never requested or stored.',
+          'Equity/ETF execution via SEBI-registered brokers requires Kite Connect API onboarding. Passwords, OTPs, and TOTP secrets are never requested or stored.',
         liveQuote: {
-          pricePerUnit: DEMO_SANDBOX_QUOTES.NIFTY50_ETF_UNIT_PRICE,
+          pricePerUnit: 0,
           unitLabel: 'INR / ETF unit',
-          source: 'PROVIDER_API',
+          source: 'UNAVAILABLE',
         },
         userConnection: {
           isConnected: demoBrokerConnected,
-          accountLabel: demoBrokerConnected ? 'Kite Demo (ZS4012)' : undefined,
         },
       },
     ];
@@ -797,22 +829,11 @@ export function SavingsPage() {
               Split → Invest Only With Your Explicit Consent.
             </p>
 
-            {/* Unspent Money Breakdown Strip */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Real Budget & Savings Connection Strip */}
+            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="min-w-0 rounded-2xl bg-black/25 border border-white/10 p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Monthly Income
-                </p>
-                <p className="mt-1 text-base sm:text-lg font-extrabold tabular-nums text-[#F5F0E6] break-words">
-                  {formatCurrency(
-                    isDemoMode ? demoIncome : Number(monthlyIncomeInput) || 0,
-                    currency
-                  )}
-                </p>
-              </div>
-              <div className="min-w-0 rounded-2xl bg-black/25 border border-white/10 p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Monthly Budget
+                  Monthly Spending Limit
                 </p>
                 <p className="mt-1 text-base sm:text-lg font-extrabold tabular-nums text-[#F5F0E6] break-words">
                   {formatCurrency(effectiveMonthlyBudget, currency)}
@@ -820,15 +841,31 @@ export function SavingsPage() {
               </div>
               <div className="min-w-0 rounded-2xl bg-black/25 border border-white/10 p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Total Expenses
+                  Allocated Budget
+                </p>
+                <p className="mt-1 text-base sm:text-lg font-extrabold tabular-nums text-[#F5F0E6] break-words">
+                  {formatCurrency(budgetAllocatedTotal, currency)}
+                </p>
+              </div>
+              <div className="min-w-0 rounded-2xl bg-black/25 border border-white/10 p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+                  Unallocated Buffer
+                </p>
+                <p className="mt-1 text-base sm:text-lg font-extrabold tabular-nums text-[#C8E6C9] break-words">
+                  {formatCurrency(budgetUnallocatedTotal, currency)}
+                </p>
+              </div>
+              <div className="min-w-0 rounded-2xl bg-black/25 border border-white/10 p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+                  Actual Expenses
                 </p>
                 <p className="mt-1 text-base sm:text-lg font-extrabold tabular-nums text-[#FCA5A5] break-words">
                   {formatCurrency(effectiveExpenses, currency)}
                 </p>
               </div>
-              <div className="min-w-0 rounded-2xl bg-[#7ED957] text-[#0F1412] p-3.5">
+              <div className="min-w-0 rounded-2xl bg-[#7ED957] text-[#0F1412] p-3.5 sm:col-span-2">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider">
-                  Unspent Available
+                  Remaining Budget Available for Voluntary Savings
                 </p>
                 <p className="mt-1 text-base sm:text-lg font-extrabold tabular-nums break-words">
                   <AnimatedNumber
@@ -837,6 +874,27 @@ export function SavingsPage() {
                   />
                 </p>
               </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 pt-2">
+              <Link
+                to="/gold-silver"
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#F5F0E6] text-[#344E41] px-4 py-2 text-xs font-extrabold hover:bg-white transition shadow-xs"
+              >
+                <Gem className="h-3.5 w-3.5" />
+                Explore DigiGold &amp; Silver
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <a
+                href="https://www.digigold.com/sip"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-2xl border border-[#F5F0E6]/35 bg-white/10 text-[#F5F0E6] px-4 py-2 text-xs font-extrabold hover:bg-white/20 transition"
+              >
+                <Repeat className="h-3.5 w-3.5 text-[#7ED957]" />
+                Explore Gold &amp; Silver SIP
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
 
@@ -1541,122 +1599,6 @@ export function SavingsPage() {
         </EditorialCard>
       </div>
 
-      {/* Demo Sandbox Price Movement & Kite Equity Holdings Preview (Clearly Flagged in Demo Mode Only) */}
-      {isDemoMode && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <EditorialCard className="lg:col-span-6 p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h2 className="text-base font-bold font-display text-[#0F1412]">
-                  24K Gold &amp; Silver Indicative Price Trend
-                </h2>
-                <p className="text-xs text-[#627369]">
-                  Illustrative demo spot curve (per gram INR)
-                </p>
-              </div>
-              <span className="rounded-full bg-[#F5F0E6] px-2.5 py-0.5 text-[10px] font-bold text-[#344E41]">
-                Demo Spot Curve
-              </span>
-            </div>
-            <div className="h-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={DEMO_METAL_PRICE_TRENDS}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECE8" />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fontSize: 11, fill: '#627369' }}
-                  />
-                  <YAxis
-                    yAxisId="left"
-                    width={48}
-                    domain={['auto', 'auto']}
-                    tick={{ fontSize: 11, fill: '#627369' }}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    width={40}
-                    domain={['auto', 'auto']}
-                    tick={{ fontSize: 11, fill: '#627369' }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: '#DCE5DF',
-                      borderRadius: '16px',
-                    }}
-                  />
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="gold"
-                    name="24K Gold (₹/g)"
-                    stroke="#CA8A04"
-                    strokeWidth={2.5}
-                    dot={{ r: 3 }}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="silver"
-                    name="999 Silver (₹/g)"
-                    stroke="#344E41"
-                    strokeWidth={2.2}
-                    dot={{ r: 3 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </EditorialCard>
-
-          <EditorialCard className="lg:col-span-6 p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h2 className="text-base font-bold font-display text-[#0F1412]">
-                  Zerodha Kite Demo Portfolio Holdings
-                </h2>
-                <p className="text-xs text-[#627369]">
-                  Sample OAuth-linked ETF positions in Demo Mode
-                </p>
-              </div>
-              <span className="rounded-full bg-[#E5F7DC] px-2.5 py-0.5 text-[10px] font-bold text-[#14452F]">
-                Paper Sandbox
-              </span>
-            </div>
-            <div className="divide-y divide-[#EDF3EF]">
-              {DEMO_STOCK_HOLDINGS.map((stock) => {
-                const pnl = (stock.ltp - stock.avgPrice) * stock.units;
-                return (
-                  <div
-                    key={stock.symbol}
-                    className="py-3 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div>
-                      <p className="font-bold text-[#0F1412]">{stock.symbol}</p>
-                      <p className="text-[#627369]">
-                        {stock.name} • {stock.units} units
-                      </p>
-                    </div>
-                    <div className="text-right tabular-nums">
-                      <p className="font-bold text-[#0F1412]">
-                        {formatCurrency(stock.ltp * stock.units, currency)}
-                      </p>
-                      <p
-                        className={`font-semibold ${
-                          pnl >= 0 ? 'text-[#14452F]' : 'text-[#E94F37]'
-                        }`}
-                      >
-                        {pnl >= 0 ? '+' : ''}
-                        {formatCurrency(pnl, currency)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </EditorialCard>
-        </div>
-      )}
 
       {/* Savings Transaction System Ledger */}
       <EditorialCard className="p-6 space-y-4">

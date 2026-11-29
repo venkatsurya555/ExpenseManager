@@ -16,9 +16,46 @@ export interface AdminOverviewPayload {
     active: number;
     suspended: number;
     newThisMonth: number;
+    completedOnboarding?: number;
+    pendingOnboarding?: number;
   };
   totalTransactions: number;
   volumeByCurrency: Array<{ currency: CurrencyCode; totalAmount: number }>;
+  categoryBreakdown?: Array<{
+    name: string;
+    count: number;
+    totalAmount: number;
+  }>;
+  budgetUsageStats?: {
+    totalBudgetsConfigured: number;
+    totalLimitConfigured: number;
+    totalAllocatedAcrossCategories: number;
+    averageUtilizationPercent: number;
+  };
+  digigoldIntegration?: {
+    status: 'ACTIVE' | 'ONBOARDING_REQUIRED';
+    configured: boolean;
+    lastUpdatedAt: string | null;
+  };
+  goldSilverTransactionsCount?: {
+    digigold: number;
+    totalGoldSilver: number;
+  };
+  failedIntegrationRequests?: Array<{
+    id: string;
+    adminId: string;
+    adminName: string;
+    action: string;
+    targetType:
+      | 'USER'
+      | 'CATEGORY'
+      | 'NOTIFICATION'
+      | 'FEEDBACK'
+      | 'SYSTEM'
+      | 'SAVINGS';
+    details: string;
+    createdAt: string;
+  }>;
   userGrowth: Array<{ month: string; users: number; active: number }>;
   dailyTransactions: Array<{ day: string; transactions: number }>;
   recentRegistrations: UserProfile[];
@@ -27,7 +64,13 @@ export interface AdminOverviewPayload {
     adminId: string;
     adminName: string;
     action: string;
-    targetType: 'USER' | 'CATEGORY' | 'NOTIFICATION' | 'FEEDBACK' | 'SYSTEM';
+    targetType:
+      | 'USER'
+      | 'CATEGORY'
+      | 'NOTIFICATION'
+      | 'FEEDBACK'
+      | 'SYSTEM'
+      | 'SAVINGS';
     details: string;
     createdAt: string;
   }>;

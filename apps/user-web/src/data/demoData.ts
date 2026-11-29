@@ -43,6 +43,7 @@ export const DEMO_USER: UserProfile = {
   status: 'ACTIVE',
   preferredCurrency: 'INR',
   monthlyReminderEnabled: true,
+  onboardingCompleted: false,
   createdAt: '2026-08-01T10:00:00.000Z',
   updatedAt: '2026-11-01T10:00:00.000Z',
 };

@@ -4,6 +4,7 @@ import {
   METAL_RATE_TYPES,
   METAL_RATE_UNITS,
   METAL_TYPES,
+  type MetalRateSource,
 } from '@expensemanager/shared';
 import mongoose, { Schema, type Document } from 'mongoose';
 
@@ -13,7 +14,7 @@ export interface IPreciousMetalRateDocument extends Document {
   price: number;
   currency: 'INR';
   unit: 'GRAM' | 'KG';
-  source: 'IBJA' | 'AUGMONT' | 'DEMO_SIMULATION';
+  source: MetalRateSource;
   rateType: 'BENCHMARK' | 'BUY' | 'SELL';
   publishedAt: Date;
   fetchedAt: Date;

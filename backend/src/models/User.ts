@@ -9,6 +9,7 @@ export interface IUserDocument extends Document {
   status: 'ACTIVE' | 'DEACTIVATED' | 'SUSPENDED';
   preferredCurrency: 'INR' | 'USD' | 'EUR' | 'GBP';
   monthlyReminderEnabled: boolean;
+  onboardingCompleted: boolean;
   lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -62,6 +63,10 @@ const userSchema = new Schema<IUserDocument>(
     monthlyReminderEnabled: {
       type: Boolean,
       default: true,
+    },
+    onboardingCompleted: {
+      type: Boolean,
+      default: false,
     },
     lastLoginAt: {
       type: Date,

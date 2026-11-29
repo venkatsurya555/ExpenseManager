@@ -19,11 +19,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  DEMO_BUDGETS,
   DEMO_CATEGORIES,
-  DEMO_EXPENSES,
-  DEMO_FEEDBACK,
-  DEMO_NOTIFICATIONS,
   type NotificationItem,
 } from '../data/demoData';
 import {
@@ -56,100 +52,144 @@ interface FinanceContextValue {
   updateExpense: (id: string, input: ExpenseInput) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
   saveBudget: (input: BudgetInput) => Promise<void>;
+  completeOnboardingBudget: (input: BudgetInput) => Promise<BudgetDTO>;
+  addCustomCategory: (input: { name: string; color?: string }) => Promise<CategoryDTO>;
+  removeCategory: (categoryId: string) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   submitFeedback: (input: FeedbackInput) => Promise<void>;
   downloadCsvReport: (month: number, year: number) => Promise<void>;
 }
 
-const DEMO_FINANCE_STORAGE_KEY = 'em_demo_finance_state_v1';
+const DEMO_FINANCE_STORAGE_PREFIX = 'em_demo_finance_v2_';
 
 interface StoredDemoFinanceState {
+  categories: CategoryDTO[];
   expenses: ExpenseDTO[];
   budgets: BudgetDTO[];
   notifications: NotificationItem[];
   feedbackList: FeedbackDTO[];
-  standardMonthlyLimit?: number;
+  standardMonthlyLimit: number;
 }
 
-function loadStoredDemoFinanceState(): StoredDemoFinanceState | null {
+function getDemoStorageKey(userId?: string | null): string {
+  return `${DEMO_FINANCE_STORAGE_PREFIX}${userId ?? 'guest'}`;
+}
+
+function loadStoredDemoFinanceState(
+  userId?: string | null
+): StoredDemoFinanceState {
   try {
-    const raw = localStorage.getItem(DEMO_FINANCE_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredDemoFinanceState>;
-    if (!Array.isArray(parsed.budgets) || !Array.isArray(parsed.expenses)) {
-      return null;
+    const raw = localStorage.getItem(getDemoStorageKey(userId));
+    if (!raw) {
+      return {
+        categories: DEMO_CATEGORIES,
+        expenses: [],
+        budgets: [],
+        notifications: [],
+        feedbackList: [],
+        standardMonthlyLimit: 0,
+      };
     }
+    const parsed = JSON.parse(raw) as Partial<StoredDemoFinanceState>;
     return {
-      expenses: parsed.expenses,
-      budgets: parsed.budgets,
+      categories:
+        Array.isArray(parsed.categories) && parsed.categories.length > 0
+          ? parsed.categories
+          : DEMO_CATEGORIES,
+      expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+      budgets: Array.isArray(parsed.budgets) ? parsed.budgets : [],
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
-        : DEMO_NOTIFICATIONS,
+        : [],
       feedbackList: Array.isArray(parsed.feedbackList)
         ? parsed.feedbackList
-        : DEMO_FEEDBACK,
+        : [],
       standardMonthlyLimit:
         typeof parsed.standardMonthlyLimit === 'number' &&
         parsed.standardMonthlyLimit > 0
           ? parsed.standardMonthlyLimit
-          : undefined,
+          : 0,
     };
   } catch {
-    return null;
+    return {
+      categories: DEMO_CATEGORIES,
+      expenses: [],
+      budgets: [],
+      notifications: [],
+      feedbackList: [],
+      standardMonthlyLimit: 0,
+    };
   }
 }
 
 const FinanceContext = createContext<FinanceContextValue | null>(null);
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
-  const { user, isAuthenticated, isDemoMode } = useAuth();
-  const initialDemo = useMemo(
-    () => (isDemoMode ? loadStoredDemoFinanceState() : null),
-    [isDemoMode]
-  );
+  const { user, isAuthenticated, isDemoMode, markOnboardingCompleted } =
+    useAuth();
 
   const [categories, setCategories] = useState<CategoryDTO[]>(() =>
-    isDemoMode ? DEMO_CATEGORIES : []
+    isDemoMode ? loadStoredDemoFinanceState(user?.id).categories : []
   );
   const [expenses, setExpenses] = useState<ExpenseDTO[]>(() =>
-    isDemoMode ? (initialDemo?.expenses ?? DEMO_EXPENSES) : []
+    isDemoMode ? loadStoredDemoFinanceState(user?.id).expenses : []
   );
   const [budgets, setBudgets] = useState<BudgetDTO[]>(() =>
-    isDemoMode ? (initialDemo?.budgets ?? DEMO_BUDGETS) : []
+    isDemoMode ? loadStoredDemoFinanceState(user?.id).budgets : []
   );
   const [standardMonthlyLimit, setStandardMonthlyLimit] = useState<number>(
-    () =>
-      initialDemo?.standardMonthlyLimit ??
-      initialDemo?.budgets?.[0]?.totalLimit ??
-      DEMO_BUDGETS[0]?.totalLimit ??
-      25000
+    () => (isDemoMode ? loadStoredDemoFinanceState(user?.id).standardMonthlyLimit : 0)
   );
   const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
-    isDemoMode ? (initialDemo?.notifications ?? DEMO_NOTIFICATIONS) : []
+    isDemoMode ? loadStoredDemoFinanceState(user?.id).notifications : []
   );
   const [feedbackList, setFeedbackList] = useState<FeedbackDTO[]>(() =>
-    isDemoMode ? (initialDemo?.feedbackList ?? DEMO_FEEDBACK) : []
+    isDemoMode ? loadStoredDemoFinanceState(user?.id).feedbackList : []
+  );
+  const [hydratedDemoKey, setHydratedDemoKey] = useState<string>(() =>
+    getDemoStorageKey(user?.id)
   );
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
+  // Reload strictly scoped state whenever user switches in demo mode
   useEffect(() => {
     if (!isDemoMode) return;
+    const key = getDemoStorageKey(user?.id);
+    const loaded = loadStoredDemoFinanceState(user?.id);
+    setCategories(loaded.categories);
+    setExpenses(loaded.expenses);
+    setBudgets(loaded.budgets);
+    setNotifications(loaded.notifications);
+    setFeedbackList(loaded.feedbackList);
+    setStandardMonthlyLimit(loaded.standardMonthlyLimit);
+    setHydratedDemoKey(key);
+  }, [isDemoMode, user?.id]);
+
+  // Persist changes to active user's local storage only after hydration matches current key
+  useEffect(() => {
+    if (!isDemoMode || !user?.id) return;
+    const currentKey = getDemoStorageKey(user.id);
+    if (hydratedDemoKey !== currentKey) return;
     try {
       const payload: StoredDemoFinanceState = {
+        categories,
         expenses,
         budgets,
         notifications,
         feedbackList,
         standardMonthlyLimit,
       };
-      localStorage.setItem(DEMO_FINANCE_STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(currentKey, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors cleanly
     }
   }, [
     isDemoMode,
+    user?.id,
+    hydratedDemoKey,
+    categories,
     expenses,
     budgets,
     notifications,
@@ -210,7 +250,11 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       (b) => b.month === currentMonth && b.year === currentYear
     );
     if (exact) return exact;
-    if (!isDemoMode || standardMonthlyLimit <= 0) return null;
+    if (standardMonthlyLimit <= 0) return null;
+    const prevCategoryLimits = budgets[0]?.categoryLimits ?? [];
+    const totalAllocated = fromCents(
+      prevCategoryLimits.reduce((s, c) => s + toCents(c.limit), 0)
+    );
     const nowIso = new Date().toISOString();
     return {
       id: `budget-${currentYear}-${currentMonth}`,
@@ -219,12 +263,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       year: currentYear,
       currency: user?.preferredCurrency ?? 'INR',
       totalLimit: standardMonthlyLimit,
-      categoryLimits: budgets[0]?.categoryLimits ?? [],
+      categoryLimits: prevCategoryLimits,
+      totalAllocated,
+      unallocatedAmount: fromCents(
+        Math.max(0, toCents(standardMonthlyLimit) - toCents(totalAllocated))
+      ),
       alertsSent: [],
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-  }, [budgets, currentMonth, currentYear, isDemoMode, standardMonthlyLimit, user]);
+  }, [budgets, currentMonth, currentYear, standardMonthlyLimit, user]);
 
   const currentMonthSpent = useMemo(() => {
     const totalCents = expenses
@@ -403,49 +451,117 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setExpenses((prev) => prev.filter((exp) => exp.id !== id));
   };
 
+  const buildDemoBudgetRecord = (
+    input: BudgetInput,
+    existing?: BudgetDTO
+  ): BudgetDTO => {
+    const nowIso = new Date().toISOString();
+    const totalAllocated = fromCents(
+      input.categoryLimits.reduce((s, c) => s + toCents(c.limit), 0)
+    );
+    const unallocatedAmount = fromCents(
+      Math.max(0, toCents(input.totalLimit) - toCents(totalAllocated))
+    );
+    return {
+      id: existing?.id ?? `budget-${input.year}-${input.month}`,
+      userId: user?.id ?? 'demo-user-1',
+      month: input.month,
+      year: input.year,
+      currency: user?.preferredCurrency ?? existing?.currency ?? 'INR',
+      totalLimit: input.totalLimit,
+      categoryLimits: input.categoryLimits,
+      totalAllocated,
+      unallocatedAmount,
+      alertsSent: existing?.alertsSent ?? [],
+      createdAt: existing?.createdAt ?? nowIso,
+      updatedAt: nowIso,
+    };
+  };
+
   const saveBudget = async (input: BudgetInput) => {
     setStandardMonthlyLimit(input.totalLimit);
     if (!isDemoMode) {
       await budgetsApi.upsert(input);
+      markOnboardingCompleted();
       await refreshAll();
       return;
     }
 
-    const nowIso = new Date().toISOString();
     const existing = budgets.find(
       (b) => b.month === input.month && b.year === input.year
     );
-    if (existing) {
-      setBudgets((prev) =>
-        prev.map((b) =>
-          b.id === existing.id
-            ? {
-                ...b,
-                totalLimit: input.totalLimit,
-                categoryLimits: input.categoryLimits,
-                currency: user?.preferredCurrency ?? b.currency,
-                updatedAt: nowIso,
-              }
-            : b
-        )
-      );
-    } else {
-      setBudgets((prev) => [
-        {
-          id: `budget-${input.year}-${input.month}`,
-          userId: user?.id ?? 'demo-user-1',
-          month: input.month,
-          year: input.year,
-          currency: user?.preferredCurrency ?? 'INR',
-          totalLimit: input.totalLimit,
-          categoryLimits: input.categoryLimits,
-          alertsSent: [],
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        },
-        ...prev,
-      ]);
+    const nextBudget = buildDemoBudgetRecord(input, existing);
+    setBudgets((prev) =>
+      existing
+        ? prev.map((b) => (b.id === existing.id ? nextBudget : b))
+        : [nextBudget, ...prev]
+    );
+  };
+
+  const completeOnboardingBudget = async (
+    input: BudgetInput
+  ): Promise<BudgetDTO> => {
+    setStandardMonthlyLimit(input.totalLimit);
+    if (!isDemoMode) {
+      const result = await budgetsApi.completeOnboarding(input);
+      markOnboardingCompleted(result.user);
+      await refreshAll();
+      return result.budget;
     }
+
+    const existing = budgets.find(
+      (b) => b.month === input.month && b.year === input.year
+    );
+    const nextBudget = buildDemoBudgetRecord(input, existing);
+    setBudgets((prev) =>
+      existing
+        ? prev.map((b) => (b.id === existing.id ? nextBudget : b))
+        : [nextBudget, ...prev]
+    );
+    markOnboardingCompleted();
+    return nextBudget;
+  };
+
+  const addCustomCategory = async (input: {
+    name: string;
+    color?: string;
+  }): Promise<CategoryDTO> => {
+    const trimmed = input.name.trim();
+    if (!isDemoMode) {
+      const created = await categoriesApi.create({
+        name: trimmed,
+        color: input.color ?? '#344E41',
+        icon: 'tag',
+      });
+      await refreshAll();
+      return created;
+    }
+
+    const slug = trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const created: CategoryDTO = {
+      id: `cat-custom-${Date.now()}-${slug}`,
+      name: trimmed,
+      slug: `${slug}-${Date.now().toString(36)}`,
+      icon: 'tag',
+      color: input.color ?? '#344E41',
+      isDefault: false,
+      isActive: true,
+      userId: user?.id ?? 'demo-user-1',
+    };
+    setCategories((prev) => [...prev, created]);
+    return created;
+  };
+
+  const removeCategory = async (categoryId: string): Promise<void> => {
+    if (!isDemoMode) {
+      await categoriesApi.remove(categoryId);
+      await refreshAll();
+      return;
+    }
+    setCategories((prev) => prev.filter((c) => c.id !== categoryId));
   };
 
   const markNotificationRead = async (id: string) => {
@@ -560,6 +676,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         updateExpense,
         deleteExpense,
         saveBudget,
+        completeOnboardingBudget,
+        addCustomCategory,
+        removeCategory,
         markNotificationRead,
         markAllNotificationsRead,
         submitFeedback,

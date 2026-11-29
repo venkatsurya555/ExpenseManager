@@ -41,12 +41,23 @@ export const categoryLimitSchema = z.object({
     }),
 });
 
-export const budgetInputSchema = z.object({
-  month: z.number().int().min(1).max(12),
-  year: z.number().int().min(2020).max(2100),
-  totalLimit: currencyAmount,
-  categoryLimits: z.array(categoryLimitSchema).optional().default([]),
-});
+export const budgetInputSchema = z
+  .object({
+    month: z.number().int().min(1).max(12),
+    year: z.number().int().min(2020).max(2100),
+    totalLimit: currencyAmount,
+    categoryLimits: z.array(categoryLimitSchema).optional().default([]),
+  })
+  .refine(
+    (val) => {
+      const sum = (val.categoryLimits ?? []).reduce((s, c) => s + c.limit, 0);
+      return Math.round(sum * 100) <= Math.round(val.totalLimit * 100);
+    },
+    {
+      message: 'Total category allocations cannot exceed your monthly spending limit',
+      path: ['categoryLimits'],
+    }
+  );
 
 export const profileUpdateSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),

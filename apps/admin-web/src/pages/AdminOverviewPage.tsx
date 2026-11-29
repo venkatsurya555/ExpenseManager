@@ -1,6 +1,11 @@
 import {
   Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Coins,
+  Gem,
   IndianRupee,
+  PieChart,
   Receipt,
   UserCheck,
   UserPlus,
@@ -77,6 +82,20 @@ export function AdminOverviewPage() {
 
   const engagementRate =
     totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0;
+  const completedOnboarding = overview?.users.completedOnboarding ?? 0;
+  const pendingOnboarding =
+    overview?.users.pendingOnboarding ?? Math.max(0, totalUsers - completedOnboarding);
+  const categoryBreakdown = overview?.categoryBreakdown ?? [];
+  const budgetUsage = overview?.budgetUsageStats ?? {
+    totalBudgetsConfigured: 0,
+    totalLimitConfigured: 0,
+    totalAllocatedAcrossCategories: 0,
+    averageUtilizationPercent: 0,
+  };
+  const digigoldStatus = overview?.digigoldIntegration?.status ?? 'ONBOARDING_REQUIRED';
+  const goldSilverTxCount =
+    overview?.goldSilverTransactionsCount?.totalGoldSilver ?? 0;
+  const failedIntegrationLogs = overview?.failedIntegrationRequests ?? [];
 
   return (
     <PageTransition className="space-y-6">
@@ -164,6 +183,81 @@ export function AdminOverviewPage() {
         />
       </div>
 
+      {/* Onboarding, Budget Usage & DigiGold Monitoring Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <AdminCard className="p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[#5A6A62]">
+            <span>ONBOARDING STATUS</span>
+            <CheckCircle2 className="h-4 w-4 text-[#14452F]" />
+          </div>
+          <p className="text-2xl font-extrabold font-display text-[#0F1412] tabular-nums">
+            {completedOnboarding}{' '}
+            <span className="text-xs font-semibold text-[#5A6A62]">
+              completed
+            </span>
+          </p>
+          <p className="text-xs text-[#6E7C74]">
+            Pending first-time setup:{' '}
+            <strong className="text-[#E94F37]">{pendingOnboarding}</strong>
+          </p>
+        </AdminCard>
+
+        <AdminCard className="p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[#5A6A62]">
+            <span>BUDGET USAGE STATS</span>
+            <Coins className="h-4 w-4 text-[#344E41]" />
+          </div>
+          <p className="text-2xl font-extrabold font-display text-[#0F1412] tabular-nums">
+            {budgetUsage.totalBudgetsConfigured}{' '}
+            <span className="text-xs font-semibold text-[#5A6A62]">
+              budgets
+            </span>
+          </p>
+          <p className="text-xs text-[#6E7C74]">
+            Avg Utilization:{' '}
+            <strong className="text-[#14452F]">
+              {budgetUsage.averageUtilizationPercent}%
+            </strong>
+          </p>
+        </AdminCard>
+
+        <AdminCard className="p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[#5A6A62]">
+            <span>DIGIGOLD INTEGRATION</span>
+            <Gem className="h-4 w-4 text-[#344E41]" />
+          </div>
+          <p className="text-sm font-extrabold text-[#0F1412] pt-1">
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                digigoldStatus === 'ACTIVE'
+                  ? 'bg-[#E5F7DC] text-[#14452F]'
+                  : 'bg-[#FCE9E5] text-[#C93B25]'
+              }`}
+            >
+              {digigoldStatus}
+            </span>
+          </p>
+          <p className="text-xs text-[#6E7C74]">
+            {digigoldStatus === 'ACTIVE'
+              ? 'Official Partner API Active'
+              : 'Partner API credentials pending'}
+          </p>
+        </AdminCard>
+
+        <AdminCard className="p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[#5A6A62]">
+            <span>GOLD &amp; SILVER TXS</span>
+            <Receipt className="h-4 w-4 text-[#344E41]" />
+          </div>
+          <p className="text-2xl font-extrabold font-display text-[#0F1412] tabular-nums">
+            {goldSilverTxCount}
+          </p>
+          <p className="text-xs text-[#6E7C74]">
+            Verified bullion ledger transactions
+          </p>
+        </AdminCard>
+      </div>
+
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <AdminCard className="lg:col-span-7 p-6">
@@ -243,6 +337,65 @@ export function AdminOverviewPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+        </AdminCard>
+      </div>
+
+      {/* Category Breakdown & Failed Integration Logs */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <AdminCard className="lg:col-span-6 p-6">
+          <h2 className="text-base font-bold font-display text-[#0F1412] mb-4 flex items-center gap-2">
+            <PieChart className="h-4 w-4 text-[#14452F]" />
+            Category-wise Expense Statistics
+          </h2>
+          {categoryBreakdown.length === 0 ? (
+            <p className="text-xs text-[#6E7C74] py-4">
+              No category expense records available yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#EDF3EF]">
+              {categoryBreakdown.map((item) => (
+                <div
+                  key={item.name}
+                  className="py-2.5 flex items-center justify-between text-xs"
+                >
+                  <span className="font-semibold text-[#0F1412]">
+                    {item.name} ({item.count} tx)
+                  </span>
+                  <span className="font-bold tabular-nums text-[#14452F]">
+                    ₹{item.totalAmount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </AdminCard>
+
+        <AdminCard className="lg:col-span-6 p-6">
+          <h2 className="text-base font-bold font-display text-[#0F1412] mb-4 flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-[#E94F37]" />
+            Failed Integration Requests &amp; Error Logs
+          </h2>
+          {failedIntegrationLogs.length === 0 ? (
+            <p className="text-xs text-[#6E7C74] py-4">
+              No failed integration requests recorded.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#EDF3EF]">
+              {failedIntegrationLogs.map((log) => (
+                <div key={log.id} className="py-2.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-mono font-bold text-[#E94F37]">
+                      {log.action}
+                    </span>
+                    <span className="text-[11px] text-[#6E7C74]">
+                      {new Date(log.createdAt).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5A6A62]">{log.details}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </AdminCard>
       </div>
 

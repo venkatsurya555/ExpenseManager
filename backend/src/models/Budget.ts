@@ -8,6 +8,8 @@ export interface IBudgetDocument extends Document {
   currency: 'INR' | 'USD' | 'EUR' | 'GBP';
   totalLimit: number;
   categoryLimits: Array<{ categoryId: Types.ObjectId; limit: number }>;
+  totalAllocated: number;
+  unallocatedAmount: number;
   alertsSent: Array<'80_PERCENT' | '100_PERCENT' | 'EXCEEDED'>;
   createdAt: Date;
   updatedAt: Date;
@@ -65,6 +67,16 @@ const budgetSchema = new Schema<IBudgetDocument>(
     categoryLimits: {
       type: [categoryLimitSubSchema],
       default: [],
+    },
+    totalAllocated: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    unallocatedAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     alertsSent: {
       type: [String],

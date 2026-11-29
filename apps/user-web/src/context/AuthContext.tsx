@@ -19,6 +19,7 @@ import { DEMO_USER } from '../data/demoData';
 import { authApi, extractApiError, userApi } from '../services/userApi';
 
 const AUTH_STORAGE_KEY = 'em_demo_user';
+const DEMO_ACCOUNTS_STORAGE_KEY = 'em_demo_accounts_v1';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -36,6 +37,8 @@ interface AuthContextValue {
   loginDemoUser: () => void;
   logout: () => Promise<void>;
   updateProfile: (data: ProfileUpdateInput) => Promise<void>;
+  markOnboardingCompleted: (updatedUser?: UserProfile) => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -47,6 +50,21 @@ function loadStoredDemoUser(): UserProfile | null {
   } catch {
     return null;
   }
+}
+
+function loadDemoAccounts(): Record<string, UserProfile> {
+  try {
+    const raw = localStorage.getItem(DEMO_ACCOUNTS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, UserProfile>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveDemoAccount(profile: UserProfile) {
+  const accounts = loadDemoAccounts();
+  accounts[profile.email.toLowerCase()] = profile;
+  localStorage.setItem(DEMO_ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -88,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(next);
     if (next) {
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+      saveDemoAccount(next);
     } else {
       localStorage.removeItem(AUTH_STORAGE_KEY);
     }
@@ -95,14 +114,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     if (isDemoMode) {
+      const normalizedEmail = email.toLowerCase().trim();
+      const accounts = loadDemoAccounts();
+      const existing = accounts[normalizedEmail];
+      if (existing) {
+        persistDemoUser({
+          ...existing,
+          updatedAt: new Date().toISOString(),
+        });
+        return;
+      }
+      const nowIso = new Date().toISOString();
       persistDemoUser({
         ...DEMO_USER,
-        email: email.toLowerCase(),
+        id:
+          normalizedEmail === DEMO_USER.email
+            ? DEMO_USER.id
+            : `user-${normalizedEmail.replace(/[^a-z0-9]/g, '-')}`,
+        email: normalizedEmail,
         name:
-          email.toLowerCase() === DEMO_USER.email
+          normalizedEmail === DEMO_USER.email
             ? DEMO_USER.name
-            : email.split('@')[0] || 'User',
-        updatedAt: new Date().toISOString(),
+            : normalizedEmail.split('@')[0] || 'User',
+        onboardingCompleted: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
       });
       return;
     }
@@ -127,10 +163,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nowIso = new Date().toISOString();
       persistDemoUser({
         ...DEMO_USER,
-        id: `user-${Date.now()}`,
+        id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name: payload.name,
-        email: payload.email.toLowerCase(),
+        email: payload.email.toLowerCase().trim(),
         preferredCurrency: payload.preferredCurrency,
+        onboardingCompleted: false,
         createdAt: nowIso,
         updatedAt: nowIso,
       });
@@ -156,7 +193,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginDemoUser = () => {
     if (!isDemoMode) return;
-    persistDemoUser(DEMO_USER);
+    const accounts = loadDemoAccounts();
+    const existing = accounts[DEMO_USER.email];
+    persistDemoUser(
+      existing ?? {
+        ...DEMO_USER,
+        onboardingCompleted: false,
+      }
+    );
   };
 
   const logout = async () => {
@@ -186,6 +230,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(updated);
   };
 
+  const markOnboardingCompleted = (updatedUser?: UserProfile) => {
+    if (isDemoMode) {
+      if (!user) return;
+      persistDemoUser({
+        ...user,
+        ...updatedUser,
+        onboardingCompleted: true,
+        updatedAt: new Date().toISOString(),
+      });
+      return;
+    }
+    if (updatedUser) {
+      setUser({ ...updatedUser, onboardingCompleted: true });
+    } else {
+      setUser((prev) =>
+        prev ? { ...prev, onboardingCompleted: true } : prev
+      );
+    }
+  };
+
+  const refreshUser = async () => {
+    if (isDemoMode) {
+      setUser(loadStoredDemoUser());
+      return;
+    }
+    const profile = await userApi.getProfile();
+    setUser(profile);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -199,6 +272,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginDemoUser,
         logout,
         updateProfile,
+        markOnboardingCompleted,
+        refreshUser,
       }}
     >
       {children}

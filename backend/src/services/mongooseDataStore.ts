@@ -86,6 +86,7 @@ function toUserDTO(doc: IUserDocument): UserProfile {
     status: doc.status,
     preferredCurrency: doc.preferredCurrency,
     monthlyReminderEnabled: doc.monthlyReminderEnabled,
+    onboardingCompleted: doc.onboardingCompleted ?? false,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -142,6 +143,8 @@ function toBudgetDTO(doc: IBudgetDocument): BudgetDTO {
       categoryId: cl.categoryId.toString(),
       limit: cl.limit,
     })),
+    totalAllocated: doc.totalAllocated ?? 0,
+    unallocatedAmount: doc.unallocatedAmount ?? doc.totalLimit,
     alertsSent: doc.alertsSent,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -229,7 +232,12 @@ export class MongooseDataStore implements IDataStore {
     patch: Partial<
       Pick<
         UserProfile,
-        'name' | 'preferredCurrency' | 'monthlyReminderEnabled' | 'role' | 'status'
+        | 'name'
+        | 'preferredCurrency'
+        | 'monthlyReminderEnabled'
+        | 'role'
+        | 'status'
+        | 'onboardingCompleted'
       >
     > & { lastLoginAt?: string }
   ) {
@@ -240,6 +248,8 @@ export class MongooseDataStore implements IDataStore {
       updateData.preferredCurrency = patch.preferredCurrency;
     if (patch.monthlyReminderEnabled !== undefined)
       updateData.monthlyReminderEnabled = patch.monthlyReminderEnabled;
+    if (patch.onboardingCompleted !== undefined)
+      updateData.onboardingCompleted = patch.onboardingCompleted;
     if (patch.role !== undefined) updateData.role = patch.role;
     if (patch.status !== undefined) updateData.status = patch.status;
     if (patch.lastLoginAt !== undefined)
@@ -282,14 +292,33 @@ export class MongooseDataStore implements IDataStore {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
     );
 
-    const [total, active, suspended, newThisMonth] = await Promise.all([
-      UserModel.countDocuments(),
-      UserModel.countDocuments({ status: USER_STATUSES.ACTIVE }),
-      UserModel.countDocuments({ status: USER_STATUSES.SUSPENDED }),
-      UserModel.countDocuments({ createdAt: { $gte: startOfMonth } }),
-    ]);
+    const [total, active, suspended, newThisMonth, completedOnboarding] =
+      await Promise.all([
+        UserModel.countDocuments(),
+        UserModel.countDocuments({ status: USER_STATUSES.ACTIVE }),
+        UserModel.countDocuments({ status: USER_STATUSES.SUSPENDED }),
+        UserModel.countDocuments({ createdAt: { $gte: startOfMonth } }),
+        UserModel.countDocuments({ onboardingCompleted: true }),
+      ]);
 
-    return { total, active, suspended, newThisMonth };
+    return {
+      total,
+      active,
+      suspended,
+      newThisMonth,
+      completedOnboarding,
+      pendingOnboarding: Math.max(0, total - completedOnboarding),
+    };
+  }
+
+  async listAllBudgets() {
+    const docs = await BudgetModel.find();
+    return docs.map(toBudgetDTO);
+  }
+
+  async countSavingsTransactions(provider?: SavingsProvider) {
+    const filter = provider ? { provider } : {};
+    return SavingsTransactionModel.countDocuments(filter);
   }
 
   async listCategoriesForUser(userId: string) {
@@ -522,6 +551,12 @@ export class MongooseDataStore implements IDataStore {
         categoryId: new Types.ObjectId(cl.categoryId),
         limit: cl.limit,
       }));
+    const totalAllocated =
+      Math.round(
+        validLimits.reduce((s, c) => s + c.limit, 0) * 100
+      ) / 100;
+    const unallocatedAmount =
+      Math.round(Math.max(0, input.totalLimit - totalAllocated) * 100) / 100;
 
     const doc = await BudgetModel.findOneAndUpdate(
       {
@@ -534,6 +569,8 @@ export class MongooseDataStore implements IDataStore {
           currency: input.currency,
           totalLimit: input.totalLimit,
           categoryLimits: validLimits,
+          totalAllocated,
+          unallocatedAmount,
         },
         $setOnInsert: {
           alertsSent: [],

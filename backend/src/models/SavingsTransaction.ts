@@ -3,12 +3,13 @@ import {
   SAVINGS_PROVIDERS,
   SAVINGS_TRANSACTION_STATUSES,
   SAVINGS_TRANSACTION_TYPES,
+  type SavingsProvider,
 } from '@expensemanager/shared';
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
 export interface ISavingsTransactionDocument extends Document {
   userId: Types.ObjectId;
-  provider: 'JAR' | 'AUGMONT_GOLD' | 'AUGMONT_SILVER' | 'ZERODHA';
+  provider: SavingsProvider;
   category: 'JAR_GOLD' | 'GOLD' | 'SILVER' | 'STOCKS';
   type: 'BUY' | 'SELL';
   amount: number;

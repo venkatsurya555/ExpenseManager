@@ -4,6 +4,10 @@ import {
   handleAugmontWebhook,
 } from '../integrations/augmont/augmont.controller.js';
 import {
+  getDigiGoldStatusHandler,
+  handleDigiGoldWebhook,
+} from '../integrations/digigold/digigold.controller.js';
+import {
   getJarStatusHandler,
   handleJarWebhook,
 } from '../integrations/jar/jar.controller.js';
@@ -16,6 +20,10 @@ import {
 import { authenticate } from '../middleware/auth.js';
 
 export const integrationsRouter = Router();
+
+// DigiGold Gold & Silver partner endpoints
+integrationsRouter.get('/digigold/status', authenticate, getDigiGoldStatusHandler);
+integrationsRouter.post('/digigold/webhook', handleDigiGoldWebhook);
 
 // Jar endpoints
 integrationsRouter.get('/jar/status', authenticate, getJarStatusHandler);

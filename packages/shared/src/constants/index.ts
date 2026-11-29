@@ -36,12 +36,12 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   { name: 'Food', slug: 'food', icon: 'utensils', color: '#14452F' },
   { name: 'Travel', slug: 'travel', icon: 'car', color: '#2E7D5B' },
   { name: 'Shopping', slug: 'shopping', icon: 'shopping-bag', color: '#E94F37' },
-  { name: 'Education', slug: 'education', icon: 'graduation-cap', color: '#58A55C' },
   { name: 'Entertainment', slug: 'entertainment', icon: 'film', color: '#F08C4B' },
+  { name: 'Bills & Utilities', slug: 'bills-and-utilities', icon: 'receipt', color: '#0F1412' },
+  { name: 'Education', slug: 'education', icon: 'graduation-cap', color: '#58A55C' },
   { name: 'Healthcare', slug: 'healthcare', icon: 'heart-pulse', color: '#D94336' },
-  { name: 'Bills and Utilities', slug: 'bills-and-utilities', icon: 'receipt', color: '#0F1412' },
-  { name: 'Personal Care', slug: 'personal-care', icon: 'sparkles', color: '#7ED957' },
-  { name: 'Others', slug: 'others', icon: 'ellipsis', color: '#6E7C74' },
+  { name: 'Personal Expenses', slug: 'personal-expenses', icon: 'sparkles', color: '#7ED957' },
+  { name: 'Other Expenses', slug: 'other-expenses', icon: 'ellipsis', color: '#6E7C74' },
 ] as const;
 
 export const BUDGET_ALERT_LEVELS = {
@@ -67,6 +67,7 @@ export const SAVINGS_PROVIDERS = [
   'AUGMONT_GOLD',
   'AUGMONT_SILVER',
   'ZERODHA',
+  'DIGIGOLD',
 ] as const;
 export type SavingsProvider = (typeof SAVINGS_PROVIDERS)[number];
 
@@ -118,7 +119,12 @@ export type MetalPurity = (typeof METAL_PURITIES)[number];
 export const METAL_RATE_UNITS = ['GRAM', 'KG'] as const;
 export type MetalRateUnit = (typeof METAL_RATE_UNITS)[number];
 
-export const METAL_RATE_SOURCES = ['IBJA', 'AUGMONT', 'DEMO_SIMULATION'] as const;
+export const METAL_RATE_SOURCES = [
+  'IBJA',
+  'AUGMONT',
+  'DIGIGOLD',
+  'DEMO_SIMULATION',
+] as const;
 export type MetalRateSource = (typeof METAL_RATE_SOURCES)[number];
 
 export const METAL_RATE_TYPES = ['BENCHMARK', 'BUY', 'SELL'] as const;

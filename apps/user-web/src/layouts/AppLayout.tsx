@@ -3,13 +3,16 @@ import {
   BarChart3,
   Bell,
   Coins,
+  ExternalLink,
+  Gem,
   HelpCircle,
-  LayoutDashboard,
+  Home,
   LogOut,
   Menu,
   PiggyBank,
   Plus,
   Receipt,
+  Repeat,
   User,
   X,
 } from 'lucide-react';
@@ -20,15 +23,26 @@ import { ExpenseFormModal } from '../components/ui/ExpenseFormModal';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 
-const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+const DIGIGOLD_SIP_URL = 'https://www.digigold.com/sip';
+
+type SidebarNavItem =
+  | { to: string; label: string; icon: typeof Home; external?: false }
+  | { href: string; label: string; icon: typeof Home; external: true };
+
+const navItems: SidebarNavItem[] = [
+  { to: '/dashboard', label: 'Home', icon: Home },
   { to: '/expenses', label: 'Transactions', icon: Receipt },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/savings', label: 'Savings', icon: Coins },
-  { to: '/analytics', label: 'Insights', icon: BarChart3 },
+  { to: '/gold-silver', label: 'Gold & Silver', icon: Gem },
+  { href: DIGIGOLD_SIP_URL, label: 'SIP', icon: Repeat, external: true },
+  { to: '/profile', label: 'Profile', icon: User },
+];
+
+const utilityNavItems = [
   { to: '/notifications', label: 'Alerts', icon: Bell },
   { to: '/support', label: 'Support', icon: HelpCircle },
-  { to: '/profile', label: 'Profile', icon: User },
 ];
 
 export function AppLayout() {
@@ -68,7 +82,28 @@ export function AppLayout() {
       )}
 
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {navItems.map(({ to, label, icon: Icon }) => {
+        {navItems.map((item) => {
+          if (item.external) {
+            const Icon = item.icon;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setSidebarOpen(false)}
+                className="relative flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-medium text-white/75 hover:bg-white/8 hover:text-white transition-colors"
+              >
+                <span className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 text-[#7ED957]" />
+                  {item.label}
+                </span>
+                <ExternalLink className="h-3.5 w-3.5 text-white/50" />
+              </a>
+            );
+          }
+
+          const { to, label, icon: Icon } = item;
           const isActive = location.pathname === to;
           return (
             <NavLink
@@ -92,14 +127,37 @@ export function AppLayout() {
                 <Icon className="h-4 w-4" />
                 {label}
               </span>
-              {to === '/notifications' && unreadNotificationsCount > 0 && (
-                <span className="relative z-10 rounded-full bg-[#E94F37] px-2 py-0.5 text-[11px] font-bold text-white">
-                  {unreadNotificationsCount}
-                </span>
-              )}
             </NavLink>
           );
         })}
+
+        <div className="pt-3 mt-3 border-t border-white/10 space-y-1">
+          {utilityNavItems.map(({ to, label, icon: Icon }) => {
+            const isActive = location.pathname === to;
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={() => setSidebarOpen(false)}
+                className={`relative flex items-center justify-between rounded-2xl px-3.5 py-2 text-xs font-medium transition-colors ${
+                  isActive
+                    ? 'text-[#0F1412] font-semibold bg-[#7ED957]'
+                    : 'text-white/60 hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </span>
+                {to === '/notifications' && unreadNotificationsCount > 0 && (
+                  <span className="rounded-full bg-[#E94F37] px-2 py-0.5 text-[10px] font-bold text-white">
+                    {unreadNotificationsCount}
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
       </nav>
 
       <div className="border-t border-white/10 p-4 bg-white/5">
@@ -217,7 +275,7 @@ export function AppLayout() {
           className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#0F1412] px-4 py-2.5 shadow-2xl border border-white/10"
         >
           {[
-            { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
+            { to: '/dashboard', label: 'Home', icon: Home },
             { to: '/expenses', label: 'Transactions', icon: Receipt },
           ].map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to;
@@ -247,8 +305,8 @@ export function AppLayout() {
 
           {[
             { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+            { to: '/gold-silver', label: 'Gold & Silver', icon: Gem },
             { to: '/savings', label: 'Savings', icon: Coins },
-            { to: '/analytics', label: 'Insights', icon: BarChart3 },
           ].map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to;
             return (

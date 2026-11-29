@@ -4,6 +4,7 @@ import type {
   BudgetInput,
   CategoryDTO,
   CurrencyCode,
+  DigiGoldIntegrationStatusDTO,
   ExpenseDTO,
   ExpenseInput,
   FeedbackDTO,
@@ -138,6 +139,12 @@ export const budgetsApi = {
     );
     return res.data.data;
   },
+  async completeOnboarding(data: BudgetInput) {
+    const res = await apiClient.post<
+      ApiSuccessResponse<{ budget: BudgetDTO; user: UserProfile }>
+    >('/budgets/onboarding', data);
+    return res.data.data;
+  },
   async getCurrent(month?: number, year?: number) {
     const res = await apiClient.get<
       ApiSuccessResponse<{
@@ -166,6 +173,16 @@ export const categoriesApi = {
       '/categories'
     );
     return res.data.data;
+  },
+  async create(data: { name: string; icon?: string; color?: string }) {
+    const res = await apiClient.post<ApiSuccessResponse<CategoryDTO>>(
+      '/categories',
+      data
+    );
+    return res.data.data;
+  },
+  async remove(id: string) {
+    await apiClient.delete(`/categories/${id}`);
   },
 };
 
@@ -296,6 +313,12 @@ export const savingsApi = {
 };
 
 export const integrationsApi = {
+  async getDigiGoldStatus() {
+    const res = await apiClient.get<
+      ApiSuccessResponse<DigiGoldIntegrationStatusDTO>
+    >('/integrations/digigold/status');
+    return res.data.data;
+  },
   async getJarStatus() {
     const res = await apiClient.get<ApiSuccessResponse<SavingsProviderStatusDTO>>(
       '/integrations/jar/status'

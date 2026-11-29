@@ -1,6 +1,7 @@
 import type { CurrencyCode, FeedbackStatus, UserStatus } from '@expensemanager/shared';
 import type { Request, Response } from 'express';
 import { syncFirebaseUserDisabledState } from '../config/firebase.js';
+import { getDigiGoldIntegrationStatus } from '../integrations/digigold/digigold.service.js';
 import {
   getAdminOverviewCharts,
   getPlatformAggregatedAnalytics,
@@ -13,6 +14,7 @@ import {
   sendSuccess,
 } from '../utils/apiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { fromCents, toCents } from '../utils/money.js';
 
 function slugify(input: string): string {
   return input
@@ -25,23 +27,115 @@ function slugify(input: string): string {
 export const getAdminOverview = asyncHandler(
   async (_req: Request, res: Response) => {
     const store = getDataStore();
-    const [userCounts, aggregated, charts, recentUsers, recentLogs] =
-      await Promise.all([
-        store.countUsers(),
-        getPlatformAggregatedAnalytics(),
-        getAdminOverviewCharts(),
-        store.listUsers({ skip: 0, limit: 5 }),
-        store.listActivityLogs({ skip: 0, limit: 5 }),
-      ]);
+    const [
+      userCounts,
+      aggregated,
+      charts,
+      recentUsers,
+      recentLogs,
+      allBudgets,
+      allExpenses,
+      digiGoldStatus,
+      digigoldTxCount,
+      augmontGoldTxCount,
+      augmontSilverTxCount,
+      jarGoldTxCount,
+    ] = await Promise.all([
+      store.countUsers(),
+      getPlatformAggregatedAnalytics(),
+      getAdminOverviewCharts(),
+      store.listUsers({ skip: 0, limit: 5 }),
+      store.listActivityLogs({ skip: 0, limit: 30 }),
+      store.listAllBudgets(),
+      store.getAllExpensesForAggregation(),
+      getDigiGoldIntegrationStatus(),
+      store.countSavingsTransactions('DIGIGOLD'),
+      store.countSavingsTransactions('AUGMONT_GOLD'),
+      store.countSavingsTransactions('AUGMONT_SILVER'),
+      store.countSavingsTransactions('JAR'),
+    ]);
+
+    const totalLimitConfiguredCents = allBudgets.reduce(
+      (sum, b) => sum + toCents(b.totalLimit),
+      0
+    );
+    const totalAllocatedCents = allBudgets.reduce(
+      (sum, b) =>
+        sum +
+        toCents(
+          b.totalAllocated ??
+            b.categoryLimits.reduce((s, c) => s + c.limit, 0)
+        ),
+      0
+    );
+
+    const utilizationPercentages: number[] = allBudgets
+      .filter((b) => b.totalLimit > 0)
+      .map((b) => {
+        const spentForBudgetMonthCents = allExpenses
+          .filter((e) => {
+            if (e.userId !== b.userId) return false;
+            const d = new Date(e.transactionDate);
+            return (
+              d.getUTCMonth() + 1 === b.month &&
+              d.getUTCFullYear() === b.year
+            );
+          })
+          .reduce((s, e) => s + toCents(e.amount), 0);
+        return Math.min(
+          100,
+          (spentForBudgetMonthCents / toCents(b.totalLimit)) * 100
+        );
+      });
+
+    const averageUtilizationPercent =
+      utilizationPercentages.length > 0
+        ? Number(
+            (
+              utilizationPercentages.reduce((a, b) => a + b, 0) /
+              utilizationPercentages.length
+            ).toFixed(1)
+          )
+        : 0;
+
+    const failedIntegrationRequests = recentLogs.items
+      .filter(
+        (log) =>
+          log.action.includes('FAILED') ||
+          log.action.includes('ERROR') ||
+          log.details.toLowerCase().includes('fail')
+      )
+      .slice(0, 10);
 
     return sendSuccess(res, {
       users: userCounts,
       totalTransactions: aggregated.totalTransactions,
       volumeByCurrency: aggregated.volumeByCurrency,
+      categoryBreakdown: aggregated.categoryDistribution,
+      budgetUsageStats: {
+        totalBudgetsConfigured: allBudgets.length,
+        totalLimitConfigured: fromCents(totalLimitConfiguredCents),
+        totalAllocatedAcrossCategories: fromCents(totalAllocatedCents),
+        averageUtilizationPercent,
+      },
+      digigoldIntegration: {
+        status: digiGoldStatus.status,
+        configured: digiGoldStatus.configured,
+        lastUpdatedAt: digiGoldStatus.lastUpdatedAt,
+      },
+      goldSilverTransactionsCount: {
+        digigold: digigoldTxCount,
+        totalGoldSilver:
+          digigoldTxCount +
+          augmontGoldTxCount +
+          augmontSilverTxCount +
+          jarGoldTxCount,
+      },
+      failedIntegrationRequests,
       userGrowth: charts.userGrowth,
       dailyTransactions: charts.dailyTransactions,
       recentRegistrations: recentUsers.items,
-      recentActivities: recentLogs.items,
+      recentActivities: recentLogs.items.slice(0, 5),
     });
   }
 );

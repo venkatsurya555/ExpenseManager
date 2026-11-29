@@ -101,7 +101,12 @@ export interface IDataStore {
     patch: Partial<
       Pick<
         UserProfile,
-        'name' | 'preferredCurrency' | 'monthlyReminderEnabled' | 'role' | 'status'
+        | 'name'
+        | 'preferredCurrency'
+        | 'monthlyReminderEnabled'
+        | 'role'
+        | 'status'
+        | 'onboardingCompleted'
       >
     > & { lastLoginAt?: string }
   ): Promise<UserProfile | null>;
@@ -116,7 +121,11 @@ export interface IDataStore {
     active: number;
     suspended: number;
     newThisMonth: number;
+    completedOnboarding: number;
+    pendingOnboarding: number;
   }>;
+  listAllBudgets(): Promise<BudgetDTO[]>;
+  countSavingsTransactions(provider?: SavingsProvider): Promise<number>;
 
   // Categories
   listCategoriesForUser(userId: string): Promise<CategoryDTO[]>;
@@ -426,6 +435,7 @@ export class InMemoryDataStore implements IDataStore {
       status: USER_STATUSES.ACTIVE,
       preferredCurrency: input.preferredCurrency,
       monthlyReminderEnabled: true,
+      onboardingCompleted: false,
       createdAt: now,
       updatedAt: now,
     };
@@ -438,7 +448,12 @@ export class InMemoryDataStore implements IDataStore {
     patch: Partial<
       Pick<
         UserProfile,
-        'name' | 'preferredCurrency' | 'monthlyReminderEnabled' | 'role' | 'status'
+        | 'name'
+        | 'preferredCurrency'
+        | 'monthlyReminderEnabled'
+        | 'role'
+        | 'status'
+        | 'onboardingCompleted'
       >
     > & { lastLoginAt?: string }
   ) {
@@ -482,6 +497,9 @@ export class InMemoryDataStore implements IDataStore {
     const now = new Date();
     const m = now.getMonth();
     const y = now.getFullYear();
+    const completedOnboarding = this.users.filter(
+      (u) => u.onboardingCompleted === true
+    ).length;
     return {
       total: this.users.length,
       active: this.users.filter((u) => u.status === 'ACTIVE').length,
@@ -490,7 +508,19 @@ export class InMemoryDataStore implements IDataStore {
         const d = new Date(u.createdAt);
         return d.getMonth() === m && d.getFullYear() === y;
       }).length,
+      completedOnboarding,
+      pendingOnboarding: Math.max(0, this.users.length - completedOnboarding),
     };
+  }
+
+  async listAllBudgets() {
+    return [...this.budgets];
+  }
+
+  async countSavingsTransactions(provider?: SavingsProvider) {
+    return this.savingsTransactions.filter(
+      (tx) => !provider || tx.provider === provider
+    ).length;
   }
 
   async listCategoriesForUser(userId: string) {
@@ -702,6 +732,12 @@ export class InMemoryDataStore implements IDataStore {
     categoryLimits: Array<{ categoryId: string; limit: number }>;
   }) {
     const now = new Date().toISOString();
+    const totalAllocated =
+      Math.round(
+        input.categoryLimits.reduce((s, c) => s + c.limit, 0) * 100
+      ) / 100;
+    const unallocatedAmount =
+      Math.round(Math.max(0, input.totalLimit - totalAllocated) * 100) / 100;
     const idx = this.budgets.findIndex(
       (b) =>
         b.userId === input.userId &&
@@ -714,6 +750,8 @@ export class InMemoryDataStore implements IDataStore {
         ...this.budgets[idx],
         totalLimit: input.totalLimit,
         categoryLimits: input.categoryLimits,
+        totalAllocated,
+        unallocatedAmount,
         currency: input.currency,
         updatedAt: now,
       };
@@ -728,6 +766,8 @@ export class InMemoryDataStore implements IDataStore {
       currency: input.currency,
       totalLimit: input.totalLimit,
       categoryLimits: input.categoryLimits,
+      totalAllocated,
+      unallocatedAmount,
       alertsSent: [] as BudgetAlertLevel[],
       createdAt: now,
       updatedAt: now,

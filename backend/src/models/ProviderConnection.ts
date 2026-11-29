@@ -1,9 +1,9 @@
-import { SAVINGS_PROVIDERS } from '@expensemanager/shared';
+import { SAVINGS_PROVIDERS, type SavingsProvider } from '@expensemanager/shared';
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
 export interface IProviderConnectionDocument extends Document {
   userId: Types.ObjectId;
-  provider: 'JAR' | 'AUGMONT_GOLD' | 'AUGMONT_SILVER' | 'ZERODHA';
+  provider: SavingsProvider;
   isConnected: boolean;
   accountLabel?: string;
   encryptedAccessToken?: string;

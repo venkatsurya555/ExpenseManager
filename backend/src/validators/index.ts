@@ -3,6 +3,7 @@ import {
   PAYMENT_METHODS,
   USER_STATUSES,
   budgetInputSchema,
+  categoryLimitSchema,
   expenseInputSchema,
   feedbackInputSchema,
   profileUpdateSchema,
@@ -24,8 +25,12 @@ export const registerBodySchema = z.object({
 export const expenseUpdateSchema = expenseInputSchema.partial();
 
 export const budgetUpdateSchema = z.object({
-  totalLimit: budgetInputSchema.shape.totalLimit.optional(),
-  categoryLimits: budgetInputSchema.shape.categoryLimits.optional(),
+  totalLimit: z
+    .number()
+    .positive('Amount must be greater than 0')
+    .max(100_000_000)
+    .optional(),
+  categoryLimits: z.array(categoryLimitSchema).optional(),
 });
 
 export const categoryCreateSchema = z.object({
