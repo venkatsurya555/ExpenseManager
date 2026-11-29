@@ -273,7 +273,7 @@ export function OnboardingPage() {
                 What is your total monthly spending limit? (₹)
               </label>
               <p className="text-xs text-[#344E41]/75">
-                Example: ₹20,000. Enter your own realistic monthly limit — this stays fixed across refreshes until you change it.
+                Enter your own monthly spending limit in Indian Rupees (₹). Nothing is prefilled — your confirmed amount remains constant across refreshes until you explicitly change it.
               </p>
               <div className="relative mt-3 max-w-md">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-[#344E41]">
@@ -285,7 +285,7 @@ export function OnboardingPage() {
                   min="1"
                   step="0.01"
                   required
-                  placeholder="Enter amount (e.g. 20000)"
+                  placeholder="Enter amount"
                   value={monthlyLimitRaw}
                   onChange={(e) => {
                     setMonthlyLimitRaw(e.target.value);
@@ -423,7 +423,7 @@ export function OnboardingPage() {
                 <div className="flex flex-wrap gap-2">
                   <input
                     type="text"
-                    placeholder="e.g., Fitness, Pet Care, Subscriptions"
+                    placeholder="Enter custom category name"
                     value={customName}
                     onChange={(e) => {
                       setCustomName(e.target.value);

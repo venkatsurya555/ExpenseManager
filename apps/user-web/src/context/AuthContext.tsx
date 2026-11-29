@@ -37,7 +37,10 @@ interface AuthContextValue {
   loginDemoUser: () => void;
   logout: () => Promise<void>;
   updateProfile: (data: ProfileUpdateInput) => Promise<void>;
-  markOnboardingCompleted: (updatedUser?: UserProfile) => void;
+  markOnboardingCompleted: (
+    updatedUser?: UserProfile,
+    monthlySpendingLimit?: number
+  ) => void;
   refreshUser: () => Promise<void>;
 }
 
@@ -230,22 +233,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(updated);
   };
 
-  const markOnboardingCompleted = (updatedUser?: UserProfile) => {
+  const markOnboardingCompleted = (
+    updatedUser?: UserProfile,
+    monthlySpendingLimit?: number
+  ) => {
     if (isDemoMode) {
       if (!user) return;
       persistDemoUser({
         ...user,
         ...updatedUser,
         onboardingCompleted: true,
+        ...(typeof monthlySpendingLimit === 'number'
+          ? { monthlySpendingLimit }
+          : {}),
         updatedAt: new Date().toISOString(),
       });
       return;
     }
     if (updatedUser) {
-      setUser({ ...updatedUser, onboardingCompleted: true });
+      setUser({
+        ...updatedUser,
+        onboardingCompleted: true,
+        ...(typeof monthlySpendingLimit === 'number'
+          ? { monthlySpendingLimit }
+          : {}),
+      });
     } else {
       setUser((prev) =>
-        prev ? { ...prev, onboardingCompleted: true } : prev
+        prev
+          ? {
+              ...prev,
+              onboardingCompleted: true,
+              ...(typeof monthlySpendingLimit === 'number'
+                ? { monthlySpendingLimit }
+                : {}),
+            }
+          : prev
       );
     }
   };

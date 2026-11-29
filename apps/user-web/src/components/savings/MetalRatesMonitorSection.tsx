@@ -116,9 +116,9 @@ export function MetalRatesMonitorSection({
   const [selectedPeriod, setSelectedPeriod] =
     useState<MetalAnalysisPeriod>('30D');
 
-  // Calculator state
+  // Calculator state (empty by default until user enters amount)
   const [calcAmountInput, setCalcAmountInput] = useState(
-    String(defaultCalcAmount > 0 ? defaultCalcAmount : 5000)
+    defaultCalcAmount && defaultCalcAmount > 0 ? String(defaultCalcAmount) : ''
   );
   const [calcMetal, setCalcMetal] = useState<MetalType>('GOLD');
   const [calcGoldPurity, setCalcGoldPurity] = useState<'999' | '916' | '750' | '585'>('999');

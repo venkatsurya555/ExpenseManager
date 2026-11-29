@@ -87,6 +87,10 @@ function toUserDTO(doc: IUserDocument): UserProfile {
     preferredCurrency: doc.preferredCurrency,
     monthlyReminderEnabled: doc.monthlyReminderEnabled,
     onboardingCompleted: doc.onboardingCompleted ?? false,
+    monthlySpendingLimit:
+      typeof doc.monthlySpendingLimit === 'number'
+        ? doc.monthlySpendingLimit
+        : undefined,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -238,6 +242,7 @@ export class MongooseDataStore implements IDataStore {
         | 'role'
         | 'status'
         | 'onboardingCompleted'
+        | 'monthlySpendingLimit'
       >
     > & { lastLoginAt?: string }
   ) {
@@ -250,6 +255,8 @@ export class MongooseDataStore implements IDataStore {
       updateData.monthlyReminderEnabled = patch.monthlyReminderEnabled;
     if (patch.onboardingCompleted !== undefined)
       updateData.onboardingCompleted = patch.onboardingCompleted;
+    if (patch.monthlySpendingLimit !== undefined)
+      updateData.monthlySpendingLimit = patch.monthlySpendingLimit;
     if (patch.role !== undefined) updateData.role = patch.role;
     if (patch.status !== undefined) updateData.status = patch.status;
     if (patch.lastLoginAt !== undefined)

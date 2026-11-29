@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Bell,
+  Pencil,
   PiggyBank,
   Plus,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { EditMonthlyLimitModal } from '../components/budgets/EditMonthlyLimitModal';
 import { AnimatedNumber } from '../components/ds/AnimatedNumber';
 import { CategoryIconBadge } from '../components/ds/CategoryIcon';
 import {
@@ -37,7 +39,7 @@ import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
 import { ExpenseFormModal } from '../components/ui/ExpenseFormModal';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrency, fromCents, toCents } from '../utils/currency';
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -46,14 +48,32 @@ export function DashboardPage() {
     expenses,
     categories,
     currentBudget,
+    standardMonthlyLimit,
     currentMonthSpent,
     remainingBalance,
     utilizationPercent,
     notifications,
     unreadNotificationsCount,
+    updateMonthlySpendingLimit,
   } = useFinance();
 
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editLimitOpen, setEditLimitOpen] = useState(false);
+
+  const masterMonthlyLimit =
+    currentBudget?.totalLimit ??
+    user?.monthlySpendingLimit ??
+    standardMonthlyLimit;
+  const totalCategoryAllocated = useMemo(
+    () =>
+      fromCents(
+        (currentBudget?.categoryLimits ?? []).reduce(
+          (s, c) => s + toCents(c.limit),
+          0
+        )
+      ),
+    [currentBudget]
+  );
 
   const currency = user?.preferredCurrency ?? 'INR';
   const now = new Date();
@@ -148,21 +168,31 @@ export function DashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#14452F]">
-            Monthly Overview •{' '}
+            Monthly Spending Limit •{' '}
             {now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
           </p>
-          <div className="mt-1 text-3xl sm:text-4xl font-extrabold font-display text-[#0F1412] tracking-tight tabular-nums">
-            <AnimatedNumber
-              value={currentBudget?.totalLimit ?? 0}
-              formatter={(v) => formatCurrency(v, currency)}
-            />
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <div className="text-3xl sm:text-4xl font-extrabold font-display text-[#0F1412] tracking-tight tabular-nums">
+              <AnimatedNumber
+                value={masterMonthlyLimit}
+                formatter={(v) => formatCurrency(v, currency)}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setEditLimitOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#344E41]/25 bg-white px-3.5 py-1.5 text-xs font-bold text-[#344E41] hover:bg-[#344E41] hover:text-white transition shadow-2xs"
+            >
+              <Pencil className="h-3 w-3" />
+              Edit Monthly Limit
+            </button>
           </div>
         </div>
         <Link
           to="/budgets"
           className="text-sm font-semibold text-[#14452F] hover:underline inline-flex items-center gap-1.5"
         >
-          Manage Monthly Budget <ArrowRight className="h-4 w-4" />
+          Manage Budget Categories <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -569,6 +599,14 @@ export function DashboardPage() {
       <ExpenseFormModal
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
+      />
+      <EditMonthlyLimitModal
+        isOpen={editLimitOpen}
+        currentLimit={masterMonthlyLimit}
+        existingTotalAllocated={totalCategoryAllocated}
+        currency={currency}
+        onClose={() => setEditLimitOpen(false)}
+        onConfirm={updateMonthlySpendingLimit}
       />
     </PageTransition>
   );

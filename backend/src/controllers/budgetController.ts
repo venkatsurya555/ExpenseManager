@@ -23,8 +23,11 @@ export const upsertBudget = asyncHandler(async (req: Request, res: Response) => 
     categoryLimits: req.body.categoryLimits ?? [],
   });
 
-  if (!user.onboardingCompleted) {
-    await store.updateUserProfile(user.id, { onboardingCompleted: true });
+  if (!user.onboardingCompleted || user.monthlySpendingLimit !== budget.totalLimit) {
+    await store.updateUserProfile(user.id, {
+      onboardingCompleted: true,
+      monthlySpendingLimit: budget.totalLimit,
+    });
   }
 
   await checkAndEmitBudgetAlerts(user.id, budget.month, budget.year);
@@ -73,6 +76,7 @@ export const completeOnboarding = asyncHandler(
 
     const updatedUser = await store.updateUserProfile(user.id, {
       onboardingCompleted: true,
+      monthlySpendingLimit: budget.totalLimit,
     });
 
     await checkAndEmitBudgetAlerts(user.id, budget.month, budget.year);
@@ -81,7 +85,11 @@ export const completeOnboarding = asyncHandler(
       res,
       {
         budget,
-        user: updatedUser ?? { ...user, onboardingCompleted: true },
+        user: updatedUser ?? {
+          ...user,
+          onboardingCompleted: true,
+          monthlySpendingLimit: budget.totalLimit,
+        },
       },
       201
     );
@@ -111,7 +119,7 @@ export const getCurrentBudget = asyncHandler(
       endIso
     );
     const spent = sumAmounts(monthExpenses.map((e) => e.amount));
-    const totalLimit = budget?.totalLimit ?? 0;
+    const totalLimit = budget?.totalLimit ?? req.user!.monthlySpendingLimit ?? 0;
     const remaining =
       totalLimit > 0 ? fromCents(toCents(totalLimit) - toCents(spent)) : 0;
     const utilizationPercent =
@@ -171,6 +179,36 @@ export const getBudgetHistory = asyncHandler(
 
 export const updateBudget = asyncHandler(async (req: Request, res: Response) => {
   const store = getDataStore();
+  const existing = await store.findUserBudgetById(
+    req.user!.id,
+    String(req.params.id)
+  );
+  if (!existing) {
+    throw new AppError(404, 'BUDGET_NOT_FOUND', 'Budget not found');
+  }
+
+  const nextTotalLimit =
+    typeof req.body.totalLimit === 'number'
+      ? req.body.totalLimit
+      : existing.totalLimit;
+  const nextCategoryLimits = Array.isArray(req.body.categoryLimits)
+    ? req.body.categoryLimits
+    : existing.categoryLimits;
+  const nextAllocated = fromCents(
+    nextCategoryLimits.reduce(
+      (sum: number, c: { limit: number }) => sum + toCents(c.limit),
+      0
+    )
+  );
+
+  if (nextAllocated > nextTotalLimit) {
+    throw new AppError(
+      400,
+      'ALLOCATION_EXCEEDS_LIMIT',
+      'Existing category allocations exceed the new monthly spending limit. Please adjust your category allocations manually.'
+    );
+  }
+
   const updated = await store.updateUserBudget(
     req.user!.id,
     String(req.params.id),
@@ -179,6 +217,13 @@ export const updateBudget = asyncHandler(async (req: Request, res: Response) => 
   if (!updated) {
     throw new AppError(404, 'BUDGET_NOT_FOUND', 'Budget not found');
   }
+
+  if (typeof req.body.totalLimit === 'number') {
+    await store.updateUserProfile(req.user!.id, {
+      monthlySpendingLimit: updated.totalLimit,
+    });
+  }
+
   await checkAndEmitBudgetAlerts(req.user!.id, updated.month, updated.year);
   return sendSuccess(res, updated);
 });

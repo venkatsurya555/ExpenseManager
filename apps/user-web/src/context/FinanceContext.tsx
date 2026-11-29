@@ -52,6 +52,7 @@ interface FinanceContextValue {
   updateExpense: (id: string, input: ExpenseInput) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
   saveBudget: (input: BudgetInput) => Promise<void>;
+  updateMonthlySpendingLimit: (newLimit: number) => Promise<void>;
   completeOnboardingBudget: (input: BudgetInput) => Promise<BudgetDTO>;
   addCustomCategory: (input: { name: string; color?: string }) => Promise<CategoryDTO>;
   removeCategory: (categoryId: string) => Promise<void>;
@@ -153,7 +154,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
-  // Reload strictly scoped state whenever user switches in demo mode
+  // Reload strictly scoped state ONLY when active user switches in demo mode
   useEffect(() => {
     if (!isDemoMode) return;
     const key = getDemoStorageKey(user?.id);
@@ -163,8 +164,11 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setBudgets(loaded.budgets);
     setNotifications(loaded.notifications);
     setFeedbackList(loaded.feedbackList);
-    setStandardMonthlyLimit(loaded.standardMonthlyLimit);
+    setStandardMonthlyLimit(
+      loaded.standardMonthlyLimit || user?.monthlySpendingLimit || 0
+    );
     setHydratedDemoKey(key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDemoMode, user?.id]);
 
   // Persist changes to active user's local storage only after hydration matches current key
@@ -216,8 +220,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       setCategories(cats);
       setExpenses(expRes.items);
       setBudgets(budgetHistory);
-      if (budgetHistory[0]?.totalLimit) {
-        setStandardMonthlyLimit(budgetHistory[0].totalLimit);
+      const exactMasterLimit =
+        user?.monthlySpendingLimit ?? budgetHistory[0]?.totalLimit;
+      if (typeof exactMasterLimit === 'number' && exactMasterLimit > 0) {
+        setStandardMonthlyLimit(exactMasterLimit);
       }
       setNotifications(
         notifRes.items.map((n) => ({
@@ -479,10 +485,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   };
 
   const saveBudget = async (input: BudgetInput) => {
-    setStandardMonthlyLimit(input.totalLimit);
     if (!isDemoMode) {
-      await budgetsApi.upsert(input);
-      markOnboardingCompleted();
+      const saved = await budgetsApi.upsert(input);
+      setStandardMonthlyLimit(saved.totalLimit);
+      markOnboardingCompleted(undefined, saved.totalLimit);
       await refreshAll();
       return;
     }
@@ -491,20 +497,46 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       (b) => b.month === input.month && b.year === input.year
     );
     const nextBudget = buildDemoBudgetRecord(input, existing);
+    setStandardMonthlyLimit(nextBudget.totalLimit);
     setBudgets((prev) =>
       existing
         ? prev.map((b) => (b.id === existing.id ? nextBudget : b))
         : [nextBudget, ...prev]
     );
+    markOnboardingCompleted(undefined, nextBudget.totalLimit);
+  };
+
+  const updateMonthlySpendingLimit = async (newLimit: number) => {
+    const cleanLimit = Math.round(Number(newLimit) * 100) / 100;
+    if (!Number.isFinite(cleanLimit) || cleanLimit <= 0) {
+      throw new Error('Monthly spending limit must be greater than ₹0.');
+    }
+
+    const existingLimits = currentBudget?.categoryLimits ?? [];
+    const existingAllocated = fromCents(
+      existingLimits.reduce((s, cl) => s + toCents(cl.limit), 0)
+    );
+    if (existingAllocated > cleanLimit) {
+      throw new Error(
+        `Existing category allocations (${existingAllocated}) exceed ${cleanLimit}. Manually adjust your category allocations first.`
+      );
+    }
+
+    await saveBudget({
+      month: currentMonth,
+      year: currentYear,
+      totalLimit: cleanLimit,
+      categoryLimits: existingLimits,
+    });
   };
 
   const completeOnboardingBudget = async (
     input: BudgetInput
   ): Promise<BudgetDTO> => {
-    setStandardMonthlyLimit(input.totalLimit);
     if (!isDemoMode) {
       const result = await budgetsApi.completeOnboarding(input);
-      markOnboardingCompleted(result.user);
+      setStandardMonthlyLimit(result.budget.totalLimit);
+      markOnboardingCompleted(result.user, result.budget.totalLimit);
       await refreshAll();
       return result.budget;
     }
@@ -513,12 +545,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       (b) => b.month === input.month && b.year === input.year
     );
     const nextBudget = buildDemoBudgetRecord(input, existing);
+    setStandardMonthlyLimit(nextBudget.totalLimit);
     setBudgets((prev) =>
       existing
         ? prev.map((b) => (b.id === existing.id ? nextBudget : b))
         : [nextBudget, ...prev]
     );
-    markOnboardingCompleted();
+    markOnboardingCompleted(undefined, nextBudget.totalLimit);
     return nextBudget;
   };
 
@@ -676,6 +709,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         updateExpense,
         deleteExpense,
         saveBudget,
+        updateMonthlySpendingLimit,
         completeOnboardingBudget,
         addCustomCategory,
         removeCategory,

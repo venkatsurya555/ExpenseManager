@@ -212,7 +212,7 @@ export function ExpenseFormModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., Coffee & Snacks, Uber Ride"
+                  placeholder="Enter expense description"
                   {...register('description')}
                   className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20 transition-all"
                 />

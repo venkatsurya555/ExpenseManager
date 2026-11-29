@@ -18,14 +18,15 @@ export async function getUserDashboardSummary(
   const store = getDataStore();
   const { startIso, endIso } = monthBoundsUtc(month, year);
 
-  const [budget, monthExpenses, recent] = await Promise.all([
+  const [user, budget, monthExpenses, recent] = await Promise.all([
+    store.findUserById(userId),
     store.findUserBudgetForMonth(userId, month, year),
     store.listAllUserExpensesInRange(userId, startIso, endIso),
     store.listUserExpenses(userId, {}, { skip: 0, limit: 5 }),
   ]);
 
   const totalSpent = sumAmounts(monthExpenses.map((e) => e.amount));
-  const totalBudget = budget?.totalLimit ?? 0;
+  const totalBudget = budget?.totalLimit ?? user?.monthlySpendingLimit ?? 0;
   const remainingBalance =
     totalBudget > 0 ? fromCents(toCents(totalBudget) - toCents(totalSpent)) : 0;
   const utilizationPercent =

@@ -107,6 +107,7 @@ export interface IDataStore {
         | 'role'
         | 'status'
         | 'onboardingCompleted'
+        | 'monthlySpendingLimit'
       >
     > & { lastLoginAt?: string }
   ): Promise<UserProfile | null>;
@@ -454,6 +455,7 @@ export class InMemoryDataStore implements IDataStore {
         | 'role'
         | 'status'
         | 'onboardingCompleted'
+        | 'monthlySpendingLimit'
       >
     > & { lastLoginAt?: string }
   ) {

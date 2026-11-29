@@ -32,7 +32,19 @@ function formatGroupDate(isoDate: string): string {
 
 export function ExpensesPage() {
   const { user } = useAuth();
-  const { expenses, categories, deleteExpense } = useFinance();
+  const {
+    expenses,
+    categories,
+    deleteExpense,
+    currentBudget,
+    standardMonthlyLimit,
+    currentMonthSpent,
+    remainingBalance,
+  } = useFinance();
+  const masterMonthlyLimit =
+    currentBudget?.totalLimit ??
+    user?.monthlySpendingLimit ??
+    standardMonthlyLimit;
   const currency = user?.preferredCurrency ?? 'INR';
 
   const [search, setSearch] = useState('');
@@ -149,6 +161,38 @@ export function ExpensesPage() {
           <Plus className="h-4 w-4 text-[#7ED957]" />
           Add Expense
         </motion.button>
+      </div>
+
+      {/* Synchronized Master Monthly Limit Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-2xl bg-[#344E41] text-[#F5F0E6] px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-white/75">
+            Monthly Spending Limit
+          </p>
+          <p className="mt-0.5 text-base font-extrabold tabular-nums">
+            {formatCurrency(masterMonthlyLimit, currency)}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-white border border-[#DCE5DF] px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#627369]">
+            Actual Monthly Expenses
+          </p>
+          <p className="mt-0.5 text-base font-extrabold tabular-nums text-[#E94F37]">
+            {formatCurrency(currentMonthSpent, currency)}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-white border border-[#DCE5DF] px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#627369]">
+            Remaining Monthly Budget
+          </p>
+          <p
+            className={`mt-0.5 text-base font-extrabold tabular-nums ${
+              remainingBalance < 0 ? 'text-[#E94F37]' : 'text-[#14452F]'
+            }`}
+          >
+            {formatCurrency(remainingBalance, currency)}
+          </p>
+        </div>
       </div>
 
       {/* Payment Method Animated Pills (Reference Image 1) */}

@@ -10,6 +10,7 @@ export interface IUserDocument extends Document {
   preferredCurrency: 'INR' | 'USD' | 'EUR' | 'GBP';
   monthlyReminderEnabled: boolean;
   onboardingCompleted: boolean;
+  monthlySpendingLimit?: number;
   lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -67,6 +68,10 @@ const userSchema = new Schema<IUserDocument>(
     onboardingCompleted: {
       type: Boolean,
       default: false,
+    },
+    monthlySpendingLimit: {
+      type: Number,
+      min: 0,
     },
     lastLoginAt: {
       type: Date,

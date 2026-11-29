@@ -9,6 +9,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronRight,
+  Lock,
+  Pencil,
   PiggyBank,
   Plus,
   Trash2,
@@ -16,6 +18,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CategoryTransactionsModal } from '../components/budgets/CategoryTransactionsModal';
+import { EditMonthlyLimitModal } from '../components/budgets/EditMonthlyLimitModal';
 import { AnimatedNumber } from '../components/ds/AnimatedNumber';
 import { CategoryIconBadge } from '../components/ds/CategoryIcon';
 import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives';
@@ -23,12 +26,7 @@ import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
 import { WalletIllustration } from '../components/ds/WalletIllustration';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import {
-  formatCurrency,
-  fromCents,
-  getCurrencySymbol,
-  toCents,
-} from '../utils/currency';
+import { formatCurrency, fromCents, toCents } from '../utils/currency';
 
 export function BudgetsPage() {
   const { user } = useAuth();
@@ -42,6 +40,7 @@ export function BudgetsPage() {
     remainingBalance,
     utilizationPercent,
     saveBudget,
+    updateMonthlySpendingLimit,
     addCustomCategory,
     removeCategory,
   } = useFinance();
@@ -56,10 +55,26 @@ export function BudgetsPage() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryDTO | null>(
     null
   );
+  const [editLimitOpen, setEditLimitOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [addingCat, setAddingCat] = useState(false);
 
   const activeCategories = categories.filter((c) => c.isActive);
+  const masterMonthlyLimit =
+    currentBudget?.totalLimit ??
+    user?.monthlySpendingLimit ??
+    standardMonthlyLimit;
+
+  const existingSavedAllocated = useMemo(
+    () =>
+      fromCents(
+        (currentBudget?.categoryLimits ?? []).reduce(
+          (sum, cl) => sum + toCents(cl.limit),
+          0
+        )
+      ),
+    [currentBudget]
+  );
 
   const {
     register,
@@ -72,7 +87,7 @@ export function BudgetsPage() {
     defaultValues: {
       month: currentMonth,
       year: currentYear,
-      totalLimit: currentBudget?.totalLimit ?? standardMonthlyLimit,
+      totalLimit: masterMonthlyLimit,
       categoryLimits: activeCategories.map((c) => ({
         categoryId: c.id,
         limit:
@@ -86,7 +101,7 @@ export function BudgetsPage() {
     reset({
       month: currentMonth,
       year: currentYear,
-      totalLimit: currentBudget?.totalLimit ?? standardMonthlyLimit,
+      totalLimit: masterMonthlyLimit,
       categoryLimits: activeCategories.map((c) => ({
         categoryId: c.id,
         limit:
@@ -95,8 +110,8 @@ export function BudgetsPage() {
       })),
     });
   }, [
+    masterMonthlyLimit,
     currentBudget,
-    standardMonthlyLimit,
     currentMonth,
     currentYear,
     categories.length,
@@ -140,6 +155,7 @@ export function BudgetsPage() {
     try {
       await saveBudget({
         ...data,
+        totalLimit: masterMonthlyLimit,
         categoryLimits: cleanedLimits,
       });
       setSavedNotice(true);
@@ -251,13 +267,23 @@ export function BudgetsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <EditorialCard variant="forest" className="p-5 relative overflow-hidden">
               <div className="emerald-stripes-overlay absolute inset-0 pointer-events-none" />
-              <div className="relative z-10">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
-                  Monthly Limit
-                </p>
-                <p className="mt-2 text-xl font-extrabold font-display tabular-nums">
+              <div className="relative z-10 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                    Monthly Limit
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEditLimitOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-[#7ED957] hover:bg-white/25 transition"
+                  >
+                    <Pencil className="h-2.5 w-2.5" />
+                    Edit
+                  </button>
+                </div>
+                <p className="text-xl font-extrabold font-display tabular-nums">
                   <AnimatedNumber
-                    value={currentBudget?.totalLimit ?? 0}
+                    value={masterMonthlyLimit}
                     formatter={(v) => formatCurrency(v, currency)}
                   />
                 </p>
@@ -266,7 +292,7 @@ export function BudgetsPage() {
 
             <EditorialCard className="p-5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#627369]">
-                Available Balance
+                Remaining Monthly Budget
               </p>
               <p
                 className={`mt-2 text-xl font-extrabold font-display tabular-nums ${
@@ -282,7 +308,7 @@ export function BudgetsPage() {
 
             <EditorialCard className="p-5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#627369]">
-                Spent This Month
+                Actual Monthly Expenses
               </p>
               <p className="mt-2 text-xl font-extrabold font-display tabular-nums text-[#0F1412]">
                 <AnimatedNumber
@@ -318,35 +344,51 @@ export function BudgetsPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#627369] mb-1.5">
-                Total Monthly Spending Limit ({getCurrencySymbol(currency)})
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                {...register('totalLimit', { valueAsNumber: true })}
-                className="w-full rounded-2xl border border-[#DCE5DF] bg-[#F4F7F5] px-4 py-2.5 text-sm font-bold tabular-nums text-[#0F1412] focus:border-[#14452F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14452F]/20"
-              />
-              {errors.totalLimit && (
-                <p className="mt-1 text-xs text-[#E94F37]">
-                  {errors.totalLimit.message}
-                </p>
-              )}
-            </div>
-
-            <div className="rounded-2xl bg-[#F5F0E6]/75 border border-[#344E41]/15 px-4 py-2.5 flex items-center justify-between gap-4 text-xs">
+          <input
+            type="hidden"
+            {...register('totalLimit', { valueAsNumber: true })}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div className="rounded-2xl border border-[#344E41]/20 bg-[#F5F0E6]/65 px-4 py-3 flex items-center justify-between gap-3">
               <div>
-                <p className="text-[#344E41]/75 font-semibold">Allocated</p>
-                <p className="font-extrabold text-[#1D2D24] tabular-nums">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#344E41]/75 flex items-center gap-1.5">
+                  <Lock className="h-3 w-3" />
+                  Total Monthly Spending Limit
+                </p>
+                <p className="mt-0.5 text-lg font-extrabold text-[#1D2D24] tabular-nums">
+                  {formatCurrency(masterMonthlyLimit, currency)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditLimitOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#344E41] px-4 py-2 text-xs font-bold text-[#F5F0E6] hover:bg-[#273B31] transition shrink-0"
+              >
+                <Pencil className="h-3.5 w-3.5 text-[#7ED957]" />
+                Edit Monthly Limit
+              </button>
+            </div>
+            {errors.totalLimit && (
+              <p className="mt-1 text-xs text-[#E94F37]">
+                {errors.totalLimit.message}
+              </p>
+            )}
+
+            <div className="rounded-2xl bg-[#F5F0E6]/75 border border-[#344E41]/15 px-4 py-3 flex items-center justify-between gap-4 text-xs">
+              <div>
+                <p className="text-[#344E41]/75 font-semibold">
+                  Total Category Allocation
+                </p>
+                <p className="mt-0.5 text-sm font-extrabold text-[#1D2D24] tabular-nums">
                   {formatCurrency(totalAllocated, currency)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[#344E41]/75 font-semibold">Unallocated</p>
+                <p className="text-[#344E41]/75 font-semibold">
+                  Unallocated Budget
+                </p>
                 <p
-                  className={`font-extrabold tabular-nums ${
+                  className={`mt-0.5 text-sm font-extrabold tabular-nums ${
                     allocationExceedsLimit ? 'text-[#E94F37]' : 'text-[#344E41]'
                   }`}
                 >
@@ -374,6 +416,7 @@ export function BudgetsPage() {
                 currentBudget?.categoryLimits.find(
                   (cl) => cl.categoryId === cat.id
                 )?.limit ?? 0;
+              const catRemaining = configuredLimit - spent;
               const catPct =
                 configuredLimit > 0 ? (spent / configuredLimit) * 100 : 0;
               const isOver = configuredLimit > 0 && catPct >= 100;
@@ -455,19 +498,36 @@ export function BudgetsPage() {
                     placeholder="0"
                   />
 
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[#627369]">
+                      Remaining:{' '}
+                      <strong
+                        className={
+                          catRemaining < 0 ? 'text-[#E94F37]' : 'text-[#14452F]'
+                        }
+                      >
+                        {formatCurrency(catRemaining, currency)}
+                      </strong>
+                    </span>
+                    <span className="font-medium text-[#627369]">
+                      {configuredLimit > 0
+                        ? `${catPct.toFixed(0)}% used`
+                        : spent > 0
+                          ? 'Unallocated spend'
+                          : '0% used'}
+                    </span>
+                  </div>
+
                   {configuredLimit > 0 && (
                     <div>
-                      <div className="flex justify-between text-[11px] mb-1.5">
-                        <span className="text-[#627369] font-medium">
-                          {catPct.toFixed(0)}% used
-                        </span>
-                        {catPct >= 80 && (
+                      {catPct >= 80 && (
+                        <div className="flex justify-end text-[11px] mb-1">
                           <span className="inline-flex items-center gap-1 font-bold text-[#E94F37]">
                             <AlertTriangle className="h-3 w-3" />
                             {catPct >= 100 ? 'Exceeded' : 'Near limit'}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                       <div className="h-2 w-full rounded-full bg-[#DCE5DF] overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
@@ -516,11 +576,20 @@ export function BudgetsPage() {
               disabled={allocationExceedsLimit}
               className="rounded-full bg-[#0F1412] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14452F] disabled:opacity-45 disabled:cursor-not-allowed transition-colors shadow-xs"
             >
-              Save Monthly Budget
+              Save Category Allocations
             </motion.button>
           </div>
         </form>
       </EditorialCard>
+
+      <EditMonthlyLimitModal
+        isOpen={editLimitOpen}
+        currentLimit={masterMonthlyLimit}
+        existingTotalAllocated={existingSavedAllocated}
+        currency={currency}
+        onClose={() => setEditLimitOpen(false)}
+        onConfirm={updateMonthlySpendingLimit}
+      />
 
       <CategoryTransactionsModal
         category={selectedCategory}

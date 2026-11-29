@@ -257,7 +257,7 @@ export function SavingsPage() {
   >('ALL');
   const [selectedProvider, setSelectedProvider] =
     useState<SavingsProviderStatusDTO | null>(null);
-  const [modalDefaultAmount, setModalDefaultAmount] = useState(1000);
+  const [modalDefaultAmount, setModalDefaultAmount] = useState(0);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
 
   const loadLiveDashboard = useCallback(async () => {
@@ -649,7 +649,7 @@ export function SavingsPage() {
     setModalDefaultAmount(
       defaultAmt && defaultAmt > 0
         ? defaultAmt
-        : allocations[providerInfo.category] || Math.min(1000, effectiveUnspent) || 1000
+        : allocations[providerInfo.category] || Math.max(0, effectiveUnspent)
     );
   };
 
@@ -1147,7 +1147,7 @@ export function SavingsPage() {
       {/* Automated Live Gold & Silver Rate Tracking, Analysis & Calculator */}
       <MetalRatesMonitorSection
         isDemoMode={isDemoMode}
-        defaultCalcAmount={effectiveUnspent > 0 ? effectiveUnspent : 5000}
+        defaultCalcAmount={effectiveUnspent > 0 ? effectiveUnspent : 0}
       />
 
       {/* Four Visually Distinct Asset Category Cards */}

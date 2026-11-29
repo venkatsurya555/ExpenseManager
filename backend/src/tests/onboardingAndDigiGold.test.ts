@@ -99,7 +99,7 @@ describe('Mandatory Budget Onboarding, DigiGold Integration & Admin Overview Sta
     assert.equal(me.body.data.onboardingCompleted, false);
   });
 
-  it('completes onboarding with valid split and sets onboardingCompleted = true', async () => {
+  it('completes onboarding with valid split and sets onboardingCompleted = true + master monthlySpendingLimit', async () => {
     const now = new Date();
     const res = await request('/api/budgets/onboarding', {
       method: 'POST',
@@ -116,6 +116,43 @@ describe('Mandatory Budget Onboarding, DigiGold Integration & Admin Overview Sta
     assert.equal(res.body.data.budget.totalAllocated, 6000);
     assert.equal(res.body.data.budget.unallocatedAmount, 14000);
     assert.equal(res.body.data.user.onboardingCompleted, true);
+    assert.equal(res.body.data.user.monthlySpendingLimit, 20000);
+
+    // Master monthly limit remains unchanged after expenses and syncs with analytics & budgets
+    const expRes = await request('/api/expenses', {
+      method: 'POST',
+      token: 'user-token',
+      body: {
+        amount: 500,
+        categoryId: foodCatId,
+        description: 'Dinner',
+        transactionDate: new Date().toISOString().slice(0, 10),
+        paymentMethod: 'UPI',
+      },
+    });
+    assert.equal(expRes.status, 201);
+
+    const dashRes = await request('/api/analytics/dashboard', {
+      token: 'user-token',
+    });
+    assert.equal(dashRes.status, 200);
+    assert.equal(dashRes.body.data.totalBudget, 20000);
+    assert.equal(dashRes.body.data.totalSpent, 500);
+    assert.equal(dashRes.body.data.remainingBalance, 19500);
+
+    // Reject lowering limit below existing category allocations without auto-modifying them
+    const budgetId = res.body.data.budget.id;
+    const rejectLower = await request(`/api/budgets/${budgetId}`, {
+      method: 'PATCH',
+      token: 'user-token',
+      body: { totalLimit: 4000 },
+    });
+    assert.equal(rejectLower.status, 400);
+
+    const meAfterFailed = await request('/api/users/me', {
+      token: 'user-token',
+    });
+    assert.equal(meAfterFailed.body.data.monthlySpendingLimit, 20000);
   });
 
   it('exposes DigiGold status with official URLs and zero fabricated prices', async () => {

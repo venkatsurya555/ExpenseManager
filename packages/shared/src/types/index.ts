@@ -55,6 +55,7 @@ export interface UserProfile {
   preferredCurrency: CurrencyCode;
   monthlyReminderEnabled: boolean;
   onboardingCompleted?: boolean;
+  monthlySpendingLimit?: number;
   createdAt: string;
   updatedAt: string;
 }

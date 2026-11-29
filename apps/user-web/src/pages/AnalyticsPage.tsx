@@ -21,15 +21,41 @@ import { EditorialCard, PageTransition } from '../components/ds/MotionPrimitives
 import { OrganicEmptyState } from '../components/ds/OrganicEmptyState';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrency, fromCents, toCents } from '../utils/currency';
 
 type TimeGranularity = 'daily' | 'weekly' | 'monthly';
 
 export function AnalyticsPage() {
   const { user } = useAuth();
-  const { expenses, budgets, categories, downloadCsvReport } = useFinance();
+  const {
+    expenses,
+    budgets,
+    categories,
+    currentBudget,
+    standardMonthlyLimit,
+    currentMonthSpent,
+    remainingBalance,
+    downloadCsvReport,
+  } = useFinance();
   const currency = user?.preferredCurrency ?? 'INR';
   const [granularity, setGranularity] = useState<TimeGranularity>('daily');
+  const masterMonthlyLimit =
+    currentBudget?.totalLimit ??
+    user?.monthlySpendingLimit ??
+    standardMonthlyLimit;
+  const totalAllocatedBudget = useMemo(
+    () =>
+      fromCents(
+        (currentBudget?.categoryLimits ?? []).reduce(
+          (s, c) => s + toCents(c.limit),
+          0
+        )
+      ),
+    [currentBudget]
+  );
+  const unallocatedBudget = fromCents(
+    Math.max(0, toCents(masterMonthlyLimit) - toCents(totalAllocatedBudget))
+  );
 
   const now = new Date();
   const currentMonth = now.getMonth();
@@ -188,6 +214,46 @@ export function AnalyticsPage() {
             Download Monthly CSV Report
           </motion.button>
         </div>
+      </div>
+
+      {/* Synchronized Master Monthly Budget Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <EditorialCard variant="forest" className="p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-white/75">
+            Monthly Spending Limit
+          </p>
+          <p className="mt-1 text-lg font-extrabold text-[#F5F0E6] tabular-nums">
+            {formatCurrency(masterMonthlyLimit, currency)}
+          </p>
+        </EditorialCard>
+        <EditorialCard className="p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#627369]">
+            Actual Monthly Expenses
+          </p>
+          <p className="mt-1 text-lg font-extrabold text-[#E94F37] tabular-nums">
+            {formatCurrency(currentMonthSpent, currency)}
+          </p>
+        </EditorialCard>
+        <EditorialCard className="p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#627369]">
+            Remaining Monthly Budget
+          </p>
+          <p
+            className={`mt-1 text-lg font-extrabold tabular-nums ${
+              remainingBalance < 0 ? 'text-[#E94F37]' : 'text-[#14452F]'
+            }`}
+          >
+            {formatCurrency(remainingBalance, currency)}
+          </p>
+        </EditorialCard>
+        <EditorialCard className="p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#627369]">
+            Unallocated Buffer
+          </p>
+          <p className="mt-1 text-lg font-extrabold text-[#344E41] tabular-nums">
+            {formatCurrency(unallocatedBudget, currency)}
+          </p>
+        </EditorialCard>
       </div>
 
       {expenses.length === 0 ? (

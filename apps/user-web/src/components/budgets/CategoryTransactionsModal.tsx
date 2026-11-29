@@ -86,9 +86,19 @@ export function CategoryTransactionsModal({
             {/* Header */}
             <div className="flex items-start justify-between gap-4 bg-[#344E41] text-[#F5F0E6] px-6 py-5">
               <div className="space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-[#C8E6C9]">
-                  Category Transaction Details
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#C8E6C9]">
+                    Category Transaction Details
+                  </p>
+                  {matchingTransactions.length > 0 && (
+                    <span className="rounded-full bg-[#7ED957] text-[#0F1412] px-2.5 py-0.5 text-[10px] font-extrabold">
+                      {matchingTransactions.length}{' '}
+                      {matchingTransactions.length === 1
+                        ? 'transaction'
+                        : 'transactions'}
+                    </span>
+                  )}
+                </div>
                 <h2
                   id="category-modal-title"
                   className="text-lg sm:text-xl font-extrabold uppercase tracking-tight"
@@ -147,7 +157,7 @@ export function CategoryTransactionsModal({
                     <Receipt className="h-5 w-5" />
                   </div>
                   <p className="text-base font-bold text-[#1D2D24]">
-                    No transactions yet
+                    No transactions yet.
                   </p>
                   <p className="text-xs text-[#344E41]/75 max-w-sm mx-auto">
                     You haven&apos;t recorded any expenses in this category.
@@ -159,7 +169,7 @@ export function CategoryTransactionsModal({
                     <thead>
                       <tr className="border-b border-[#344E41]/15 text-[11px] font-bold uppercase tracking-wider text-[#344E41]/70">
                         <th className="py-2.5 pr-4">Date</th>
-                        <th className="py-2.5 pr-4">Transaction Details</th>
+                        <th className="py-2.5 pr-4">Description</th>
                         <th className="py-2.5 text-right">Amount</th>
                       </tr>
                     </thead>
@@ -182,10 +192,6 @@ export function CategoryTransactionsModal({
                           <td className="py-3 pr-4">
                             <p className="font-semibold text-[#1D2D24]">
                               {tx.description}
-                            </p>
-                            <p className="text-[11px] text-[#627369]">
-                              {tx.paymentMethod}
-                              {tx.notes ? ` • ${tx.notes}` : ''}
                             </p>
                           </td>
                           <td className="py-3 text-right font-extrabold tabular-nums text-[#E94F37] whitespace-nowrap">

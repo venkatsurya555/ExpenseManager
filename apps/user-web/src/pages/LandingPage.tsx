@@ -12,7 +12,6 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { AnimatedNumber } from '../components/ds/AnimatedNumber';
 import { brandEase } from '../components/ds/MotionPrimitives';
 import { SplitBudgetBar } from '../components/ds/SplitBudgetBar';
 import { PublicLayout } from '../layouts/PublicLayout';
@@ -158,34 +157,31 @@ export function LandingPage() {
               <div className="rounded-[2rem] bg-white p-6 shadow-2xl border border-[#DCE5DF] space-y-5">
                 <div>
                   <p className="text-xs font-semibold text-[#627369]">
-                    Monthly Overview
+                    User-Controlled Monthly Budget
                   </p>
-                  <p className="mt-0.5 text-3xl font-extrabold font-display text-[#0F1412] tabular-nums">
-                    <AnimatedNumber
-                      value={25000}
-                      formatter={(v) => `₹${Math.round(v).toLocaleString('en-IN')}.00`}
-                    />
+                  <p className="mt-0.5 text-2xl font-extrabold font-display text-[#0F1412]">
+                    Your Monthly Spending Limit
                   </p>
                 </div>
 
                 <SplitBudgetBar
-                  spentPercent={76}
-                  spentLabel="₹19,000.00"
-                  remainingLabel="₹6,000.00"
+                  spentPercent={0}
+                  spentLabel="Your Actual Spend"
+                  remainingLabel="Your Remaining Budget"
                 />
 
                 <div className="rounded-2xl emerald-stripes-bg text-white p-5 relative overflow-hidden">
                   <div className="emerald-stripes-overlay absolute inset-0 pointer-events-none" />
-                  <div className="relative z-10">
-                    <p className="text-xs text-white/75">Remaining Capacity</p>
-                    <p className="mt-1 text-2xl font-extrabold font-display tabular-nums">
-                      ₹6,000.00
+                  <div className="relative z-10 space-y-2">
+                    <p className="text-xs text-white/75">100% User-Driven Control</p>
+                    <p className="text-lg font-extrabold font-display">
+                      Zero Preloaded Figures. Pure Accuracy.
                     </p>
-                    <div className="mt-3 flex items-center justify-between text-xs">
+                    <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
                       <span className="inline-flex items-center rounded-full bg-[#7ED957] text-[#0F1412] px-2.5 py-0.5 font-bold">
-                        -8% vs last month
+                        Custom Category Splits
                       </span>
-                      <span className="text-white/80">Mostly on Food</span>
+                      <span className="text-white/80">Synced Across Every View</span>
                     </div>
                   </div>
                 </div>

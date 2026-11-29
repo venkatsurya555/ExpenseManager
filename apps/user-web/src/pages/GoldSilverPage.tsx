@@ -55,16 +55,13 @@ const FALLBACK_DIGIGOLD_STATUS: DigiGoldIntegrationStatusDTO = {
     'DigiGold Partner API execution requires merchant onboarding. Until credentials are configured, Buy Gold, Buy Silver, and SIP safely open DigiGold in a new tab. No simulated purchases are executed.',
 };
 
-const QUICK_GOLD_AMOUNTS = [500, 1000, 2500, 5000];
-const QUICK_SILVER_AMOUNTS = [250, 500, 1000, 2500];
-
 export function GoldSilverPage() {
   const { user, isDemoMode } = useAuth();
   const { remainingBalance, currentBudget, currentMonthSpent } = useFinance();
   const currency = currentBudget?.currency ?? user?.preferredCurrency ?? 'INR';
 
-  const [goldAmountInr, setGoldAmountInr] = useState('1000');
-  const [silverAmountInr, setSilverAmountInr] = useState('500');
+  const [goldAmountInr, setGoldAmountInr] = useState('');
+  const [silverAmountInr, setSilverAmountInr] = useState('');
 
   const statusQuery = useQuery<DigiGoldIntegrationStatusDTO>({
     queryKey: ['digigold-integration-status', isDemoMode],
@@ -224,27 +221,12 @@ export function GoldSilverPage() {
             >
               Amount to Allocate (₹)
             </label>
-            <div className="flex flex-wrap gap-2">
-              {QUICK_GOLD_AMOUNTS.map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => setGoldAmountInr(String(amt))}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                    goldNumeric === amt
-                      ? 'bg-[#344E41] text-[#F5F0E6]'
-                      : 'bg-white border border-[#344E41]/20 text-[#344E41] hover:bg-[#344E41]/10'
-                  }`}
-                >
-                  ₹{amt.toLocaleString('en-IN')}
-                </button>
-              ))}
-            </div>
             <input
               id="digigold-gold-inr"
               type="number"
               min="1"
               step="1"
+              placeholder="Enter amount"
               value={goldAmountInr}
               onChange={(e) => setGoldAmountInr(e.target.value)}
               className="w-full rounded-2xl border border-[#344E41]/25 bg-white px-4 py-2.5 text-sm font-bold text-[#1D2D24] focus:outline-none focus:ring-2 focus:ring-[#344E41]"
@@ -322,27 +304,12 @@ export function GoldSilverPage() {
             >
               Amount to Allocate (₹)
             </label>
-            <div className="flex flex-wrap gap-2">
-              {QUICK_SILVER_AMOUNTS.map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => setSilverAmountInr(String(amt))}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                    silverNumeric === amt
-                      ? 'bg-[#344E41] text-[#F5F0E6]'
-                      : 'bg-white border border-[#344E41]/20 text-[#344E41] hover:bg-[#344E41]/10'
-                  }`}
-                >
-                  ₹{amt.toLocaleString('en-IN')}
-                </button>
-              ))}
-            </div>
             <input
               id="digigold-silver-inr"
               type="number"
               min="1"
               step="1"
+              placeholder="Enter amount"
               value={silverAmountInr}
               onChange={(e) => setSilverAmountInr(e.target.value)}
               className="w-full rounded-2xl border border-[#344E41]/25 bg-white px-4 py-2.5 text-sm font-bold text-[#1D2D24] focus:outline-none focus:ring-2 focus:ring-[#344E41]"
@@ -415,7 +382,7 @@ export function GoldSilverPage() {
       {/* Authentic Live Market Rate Feed Section (Never Fabricated) */}
       <MetalRatesMonitorSection
         isDemoMode={isDemoMode}
-        defaultCalcAmount={goldNumeric || 1000}
+        defaultCalcAmount={goldNumeric}
       />
 
       {/* Verified Gold & Silver Transaction History */}
